@@ -1228,3 +1228,26 @@ td .rt-ul{gap:3px}
   .tcase{padding:16px 10px}
   .td-pair,.tacc-row,.tacc.many .tacc-ts{gap:8px}
 }
+
+/* ---------- Контрольная 2026/2027: курс, слитые, тренажёр ---------- */
+.kr-grid{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:18px}
+.kr-grid .tile{height:44px;border-radius:14px;font-size:15px}
+.tile.cur{outline:2.5px solid var(--ink);outline-offset:1px}
+.kr-facts{display:flex;flex-direction:column;gap:8px;padding-left:20px;max-width:78ch}
+.kr-facts li{line-height:1.45}
+.kr-steps{display:flex;flex-direction:column;gap:10px}
+.kr-step{display:grid;grid-template-columns:40px 1fr;gap:14px;background:rgba(255,255,255,.72);border-radius:24px;padding:18px 20px}
+.kr-step.done{background:rgba(255,255,255,.45)}
+.kr-step-n{width:36px;height:36px;border-radius:50%;background:rgba(27,28,31,.07);display:grid;place-items:center;font-size:15px}
+.kr-step.done .kr-step-n{background:var(--lime)}
+.kr-step-n svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.kr-step h3{font-size:17px;font-weight:500;letter-spacing:-.015em}
+.kr-path{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.kr-path>li{background:rgba(27,28,31,.04);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14.5px}
+.kr-path>li.ok{background:rgba(221,241,27,.35)}
+.kr-path .tag.ok{background:var(--lime)}
+.kr-ls{display:flex;flex-direction:column;gap:4px}
+.kr-ls a{font-size:13.5px;color:var(--ink-2);line-height:1.3;text-decoration:underline;text-decoration-color:rgba(0,0,0,.18);text-underline-offset:2px}
+.kr-ls a.done{color:var(--ink);text-decoration-color:var(--lime)}
+.kr-ls a.done::before{content:"✓ "}
+.pill.sm{padding:6px 12px;font-size:13.5px}

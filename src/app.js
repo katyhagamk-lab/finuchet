@@ -37,8 +37,8 @@
   const HUB_URL = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? "../ucheba/" : "https://katyhagamk-lab.github.io/ucheba/";
   function hubSum() {
     try {
-      const doneL = LESSONS.filter((l) => lessonState(l) === "done").length, solved = TASKS.filter((t) => isOk(`exam.${t.n}`)).length, nx = dpNext() || nextStep();
-      localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: readiness(), stat: `уроков ${doneL} из ${LESSONS.length} · заданий контрольной ${solved} из ${TASKS.length}`, next: nx ? nx.title : "", exam: S.examDate || "", at: Date.now() }));
+      const doneL = LESSONS.filter((l) => lessonState(l) === "done").length, steps = KT.filter((t) => stepDone(t.n)).length, nx = krNext();
+      localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: krReadiness(), stat: `шагов курса ${steps} из ${KN} · уроков ${doneL} из ${LESSONS.length}`, next: nx ? nx.title : "", exam: S.examDate || "", at: Date.now() }));
     } catch (e) {}
   }
   const save = () => { saveLocal(); queuePush(); };
@@ -76,6 +76,7 @@
     o.days = Object.assign({}, b.days || {}); Object.entries(a.days || {}).forEach(([k, v]) => { o.days[k] = Math.max(v, o.days[k] || 0); });
     const hist = [...((b.mock || {}).history || []), ...((a.mock || {}).history || [])], seen = new Set();
     o.mock = { active: (a.mock || {}).active || (b.mock || {}).active || null, history: hist.filter((r) => { const k = r.ts + ":" + r.mode + ":" + (r.v || ""); if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => x.ts - y.ts) };
+    { const ka = a.krs || {}, kb = b.krs || {}; o.krs = {}; new Set([...Object.keys(ka), ...Object.keys(kb)]).forEach((k) => { const x = ka[k] || {}, y = kb[k] || {}; o.krs[k] = (x.total || 0) >= (y.total || 0) ? Object.assign({}, x, { best: Math.max(x.best || 0, y.best || 0) }) : Object.assign({}, y, { best: Math.max(x.best || 0, y.best || 0) }); }); const ha = ((a.krmock || {}).history || []), hb = ((b.krmock || {}).history || []), sk = new Set(); o.krmock = { active: (a.krmock || {}).active || (b.krmock || {}).active || null, history: [...hb, ...ha].filter((r) => { const k = r.ts + ":" + r.kind; if (sk.has(k)) return false; sk.add(k); return true; }).sort((x, y) => x.ts - y.ts) }; }
     { const ea = a.examDateAt || 0, eb = b.examDateAt || 0; o.examDate = (eb > ea ? b.examDate || a.examDate : a.examDate || b.examDate) || ""; o.examDateAt = Math.max(ea, eb); } o.planMode = a.planMode || b.planMode;
     return o;
   }
@@ -135,7 +136,7 @@
   const SCHEMES = SCH.filter((x) => SIMG[x.id]);
   Object.keys(BK.bank).forEach((n) => BK.bank[n].forEach((t, i) => { QREG[`bank.${n}.${i}`] = { item: t.quiz, bankRef: { label: n === "18" ? `Банк, сквозная задача «${t.company}»` : `Банк, задание ${n}`, link: `bank/${n}`, cond: t.cond } }; }));
   BK.variants.forEach((v) => v.tasks.forEach((t) => { QREG[`var.${v.id}.${t.n}`] = { item: t.quiz, bankRef: { label: `${v.title}, задание ${t.n}`, link: `v/${v.id}/study`, cond: t.cond } }; }));
-  const LESSON_EXAM = { "m1-l11": [1], "m1-l02": [2], "m2-l05": [3], "m4-l03": [4], "m4-l05": [5], "m7-l06": [6], "m1-l06": [7], "m7-l07": [8], "m2-l06": [9], "m2-l11": [10], "m4-l10": [11], "m4-l13": [12], "m5-l09": [13], "m6-l05": [14], "m6-l09": [15], "m6-l14": [16], "m7-l02": [17], "m3-l09": [18, 19], "m7-l01": [20], "m2-l13": [21, 22] };
+  const LESSON_EXAM = (() => { const o = {}; window.KR.tasks.forEach((t) => { const id = t.lessons[t.lessons.length - 1]; (o[id] = o[id] || []).push(t.n); }); return o; })();
   const VZ = window.VIZ || [];
   const vizFor = (kind, key) => VZ.filter((v) => (kind === "lesson" ? (v.lessons || []).includes(key) : (v.tasks || []).includes(key)));
   const vizBlock = (v) => `<section class="viz" data-viz="${v.id}"><header><span class="tag lime">Наглядно</span><h3>${esc(v.title)}</h3><p>${esc(v.note)}</p></header><div class="viz-body">${v.render(v.init())}</div></section>`;
@@ -281,6 +282,7 @@
     return `<div class="qz" data-q="${esc(qid)}"${mock ? ' data-mock="1"' : ""}>${badge}${o.noQ ? "" : `<p class="q">${md(item.q)}</p>`}${item.type === "multi" && !solved && !/все верн|несколько/i.test(item.q || "") ? `<p class="tiny muted" style="margin:-4px 0 8px">Верных вариантов несколько. Как на контрольной, засчитывается, только если отмечены все верные.</p>` : ""}${body}<div class="fb-slot">${fb}</div></div>`;
   }
   function record(qid, ok) {
+    if (EPH[qid] && EPH[qid].krN) { krRecord(qid, ok); return; }
     if (EPH[qid]) { const id = EPH[qid].trainId; if (id) { const t = (S.train[id] = S.train[id] || { ok: 0, total: 0 }); if (!EPH[qid].counted) { t.total++; if (ok) t.ok++; EPH[qid].counted = true; } save(); paintTrainStat(id); } return; }
     const prev = S.quiz[qid];
     S.quiz[qid] = { ok, first: prev ? prev.first : ok, tries: (prev ? prev.tries : 0) + 1, t: Date.now() };
@@ -405,8 +407,8 @@
   window.addEventListener("resize", qtipHide);
 
   /* ---------- Каркас ---------- */
-  const NAV = [["", "Главная", "Главная"], ["plan", "План", "План"], ["theory", "Теория", "Теория"], ["exam", "Контрольная", "Контрольная"], ["bank", "Банк заданий", "Банк"], ["schemes", "Схемы", "Схемы"]];
-  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", exam: "exam", mock: "exam", reports: "exam", variants: "exam", v: "exam", notes: "exam", mu: "exam", bank: "bank", train: "bank", cards: "bank", mistakes: "bank", plan: "plan", cheat: "schemes", schemes: "schemes" }[r] ?? "");
+  const NAV = [["", "Главная", "Главная"], ["course", "Курс", "Курс"], ["theory", "Теория", "Теория"], ["leak", "Слитые задания", "Слитые"], ["sim", "Тренажёр", "Тренажёр"], ["mock2", "Пробник", "Пробник"]];
+  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", course: "course", plan: "course", leak: "leak", kr: "leak", exam: "leak", sim: "sim", train: "sim", bank: "sim", mistakes: "sim", mock2: "mock2", mock: "mock2", reports: "sim" }[r] ?? "");
   function shell(route, html) {
     const key = navKey(route);
     app.innerHTML = `<div class="shell"><header class="top"><a class="hub-btn" href="${HUB_URL}" aria-label="Все предметы" title="Все предметы">${ICON.hub}<span>Все предметы</span></a><a class="brand" href="#/"><i></i>Финучёт</a><nav class="seg" aria-label="Разделы">${NAV.map(([k, t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav><button class="round" data-act="search" aria-label="Поиск">${ICON.search}</button><a class="round acc-btn ${route === "account" ? "on" : ""}" href="#/account" aria-label="Аккаунт">${ICON.user}<i id="acc-dot" class="acc-dot ${accCode && cloudOn() ? sync.state : "off"}"></i></a><button class="round" data-act="settings" aria-label="Настройки">${ICON.gear}</button></header><main id="view">${html}</main></div><nav class="bottombar" aria-label="Разделы">${NAV.map(([k, , t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav>`;
@@ -631,9 +633,9 @@
     const l = LMAP[id]; if (!l) return notFound();
     const m = l.mod, prev = LESSONS[l.idx - 1], nxt = LESSONS[l.idx + 1];
     const secs = l.sections.map((s, si) => `<section class="section" id="sec-${si}"><h2>${esc(s.title)}</h2><div class="blocks">${renderBlocks(s.blocks)}</div>${si === 0 && vizFor("lesson", l.id).length ? `<div style="margin-top:18px;display:flex;flex-direction:column;gap:14px">${vizFor("lesson", l.id).map(vizBlock).join("")}</div>` : ""}<div class="check"><div class="check-head"><span class="ring"></span><h3>Проверь себя</h3><span class="small muted" data-secstat="${si}"></span></div>${(s.quiz || []).map((q, qi) => quizHTML(`${l.id}.s${si}.q${qi}`, q)).join("")}</div></section>`).join("");
-    const examLinks = (l.examTasks || []).map((n) => `<a class="tag lime" href="#/exam/${n}">Задание ${n}</a>`).join(" ");
-    const caseEx = (LESSON_EXAM[l.id] || []).some((n) => TASKS[n - 1].isCase), wide = !!RP_LESSONS[l.id] || caseEx;
-    const examSec = (LESSON_EXAM[l.id] || []).length ? `<div class="section" id="sec-exam"><h2>Как это было на контрольной</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Задание с настоящей контрольной на только что пройденную тему. Решённое здесь засчитывается и на странице контрольной.</p><div style="display:flex;flex-direction:column;gap:14px">${LESSON_EXAM[l.id].map(examInline).join("")}</div></div>` : "";
+    const examLinks = (l.examTasks || []).map((n) => `<a class="tag lime" href="#/kr/${n}">Задание ${n}</a>`).join(" ");
+    const caseEx = false, wide = !!RP_LESSONS[l.id] || caseEx;
+    const examSec = (LESSON_EXAM[l.id] || []).length ? `<div class="section" id="sec-exam"><h2>Как это было на контрольной</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Задание со слитой контрольной на только что пройденную тему. Решённое здесь засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${LESSON_EXAM[l.id].map(krInline).join("")}</div></div>` : "";
     return `${crumbs([["", "Главная"], ["theory", "Теория"], [`m/${m.id}`, SHORT[m.id] || m.title], ["", l.title]])}
     <div class="reader${wide ? " has-rp" : ""}" data-lesson="${l.id}"><article class="r-main"><header style="margin-bottom:30px"><h1 class="h-lg" style="font-size:clamp(31px,3.8vw,46px)">${esc(l.title)}</h1><p class="muted" style="margin-top:10px;max-width:62ch">${esc(l.summary || "")}</p><div class="chips" style="margin-top:12px;align-items:center"><span class="tag">${l.minutes || 10} мин</span>${examLinks}</div><p class="src-line">Источник: ${esc(l.src || "")}</p></header>${schemesFor("lesson", l.id).length ? `<div style="margin-bottom:36px">${schemeStrip(schemesFor("lesson", l.id))}</div>` : ""}${secs}${wide ? `</article><div class="r-rp">${rpMini(l.id)}${caseEx ? examSec : ""}</div><article class="r-rest">` : ""}${openFor(l.id).length ? `<div class="section" id="sec-open"><h2>Ответь своими словами</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Напиши ответ, как на устном опросе. Проверка ищет в нём ключевые идеи и показывает, что упущено.</p><div class="check" style="margin-top:0">${openFor(l.id).map((o) => quizHTML(`open.${o.id}`, QREG[`open.${o.id}`].item)).join("")}</div></div>` : ""}${caseEx ? "" : examSec}
       <div class="glass" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-radius:28px"><button class="pill ghost" data-act="manual" data-id="${l.id}">${S.manual[l.id] ? "Снять отметку «изучено»" : "Отметить как изученный"}</button><div style="display:flex;gap:8px;flex-wrap:wrap">${prev ? `<a class="pill" href="#/l/${prev.id}">Назад</a>` : ""}${(() => { const c = dpFor(`l/${l.id}`), pn = c && dpAfter(c); return pn ? `${nxt ? `<a class="pill" href="#/l/${nxt.id}">Следующий урок</a>` : ""}<a class="pill ink" href="#/${pn.link}" title="${esc(pn.title)}">Дальше по плану</a>` : nxt ? `<a class="pill ink" href="#/l/${nxt.id}">Следующий урок</a>` : `<a class="pill ink" href="#/exam">К контрольной</a>`; })()}</div></div></article>
@@ -829,9 +831,9 @@
     if (!RP_FORMS.some(([k]) => k === S.forms.tab)) S.forms.tab = "pl";
     RP.fk = S.forms.tab;
     const cond = isBase ? EX.tasks[17].cond.slice(0, -1) : G.caseCond(RP.p, RP.s);
-    return `${crumbs([["", "Главная"], ["exam", "Контрольная"], ["", "Отчёты"]])}
-    <div class="rp-head"><div><h1 class="h-lg">Собери отчёты сам</h1><p class="muted small" style="margin-top:6px">Бланки как на контрольной. Порядок: ОФР, ОДДС, потом баланс.</p></div>
-      <div class="rp-tools"><div class="seg rp-seg" role="group" aria-label="Задача"><button class="${isBase ? "on" : ""}" data-act="form-base">Задача с контрольной</button><button class="${isBase ? "" : "on"}" data-act="form-new">${isBase ? "Новые числа" : "Другие числа"}</button></div>
+    return `${crumbs([["", "Главная"], ["sim", "Тренажёр"], ["", "Отчёты"]])}
+    <div class="rp-head"><div><h1 class="h-lg">Собери отчёты сам</h1><p class="muted small" style="margin-top:6px">Полные бланки баланса, ОФР и ОДДС: тренировка к заданиям 19–25. Порядок: ОФР, ОДДС, потом баланс.</p></div>
+      <div class="rp-tools"><div class="seg rp-seg" role="group" aria-label="Задача"><button class="${isBase ? "on" : ""}" data-act="form-base">Учебная задача</button><button class="${isBase ? "" : "on"}" data-act="form-new">${isBase ? "Новые числа" : "Другие числа"}</button></div>
       <div class="seg rp-seg" role="group" aria-label="Режим"><button class="${learn ? "on" : ""}" data-act="rp-mode" data-mode="learn" aria-pressed="${learn}">С подсказками</button><button class="${learn ? "" : "on"}" data-act="rp-mode" data-mode="exam" aria-pressed="${!learn}">Как на контрольной</button></div></div></div>
     <div class="rp rp-host ${learn ? "learn" : "exam"}" id="rp">
       <aside class="rp-side" id="rp-side" aria-label="Условие задачи">${learn ? `<div class="rp-hint-side" id="rp-hint-side" aria-live="polite">${rpHintIdle()}</div>` : ""}<div class="rp-cond" id="rp-cond">${rpCond(cond)}</div></aside>
@@ -1063,7 +1065,7 @@
         : `<tr class="rp-row${x.r.sum ? " sum" : ""}" data-fk="${fk}" data-ri="${x.ri}"><td class="rp-code">${esc(x.r.code || "")}</td><td class="rp-label"><span>${esc(x.r.l)}</span><button class="rp-q" data-act="rp-q" tabindex="-1" aria-label="Подсказка: ${esc(x.r.l)}">?</button></td>${used.map((ci) => x.cols.includes(ci) ? rpCell(fk, f, x.r, x.ri, ci, d, true) : `<td class="r rp-cell"><span class="faint">—</span></td>`).join("")}</tr>`).join("");
       return `<div class="rp-mini-h"><b>${RP_NAMES[fk]}</b><span class="tiny faint">${esc(f.title)}, тыс. руб.</span></div><div class="statement rp-table"><table><thead><tr><th class="rp-code">Код</th><th>Показатель</th>${used.map((ci) => `<th class="r">${esc(f.cols[ci])}</th>`).join("")}</tr></thead><tbody>${rowsHTML}</tbody></table></div>`;
     }).join("");
-    return `<div class="section" id="sec-rp"><h2>Строки в отчётах</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Задача с контрольной, задания 18–22. Посчитай строки по теме урока: встань в ячейку, и появится подсказка. Ответы сохраняются в «Собери отчёты сам».</p>
+    return `<div class="section" id="sec-rp"><h2>Строки в отчётах</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Учебная сквозная задача: баланс, ОФР и ОДДС одной компании. Посчитай строки по теме урока: встань в ячейку, и появится подсказка. Ответы сохраняются в «Собери отчёты сам».</p>
       <div class="rp-host rp-mini" data-lesson="${lid}">${condHTML}${tables}
       <div class="rp-actions"><button class="pill ink" data-act="rp-mcheck">Проверить</button><a class="pill" href="#/reports" data-act="rp-open" data-fk="${blocks[0].fk}">Собрать отчёты целиком ${ICON.next}</a><span class="tiny muted rp-mstat">${rpMiniStatText(lid)}</span></div>
       <div class="fb-slot rp-mfb"></div><p class="rp-keys tiny faint">Enter — проверить ячейку: если неверно, курсор останется в ней с подсказкой; если верно, перейдёт дальше. Стрелка ↓ — дальше без проверки. Считать можно прямо в ячейке: 45000+350000−52000. Σ сложит строки отчёта.</p></div></div>`;
@@ -1319,7 +1321,7 @@
   /* ---------- Ошибки ---------- */
   function viewMistakes() {
     const list = mistakes().sort((a, b) => (S.quiz[b].t || 0) - (S.quiz[a].t || 0));
-    return `${crumbs([["", "Главная"], ["bank", "Банк заданий"], ["", "Ошибки"]])}${trainTabs("mistakes")}<div class="pagehead"><div><h1 class="h-xl">Работа над ошибками</h1><p class="muted" style="margin-top:10px;max-width:58ch">Здесь все задания, где ответ был неверным. Решишь правильно, и задание исчезнет из списка.</p></div></div>
+    return `${crumbs([["", "Главная"], ["sim", "Тренажёр"], ["", "Ошибки"]])}${trainTabs("mistakes")}<div class="pagehead"><div><h1 class="h-xl">Работа над ошибками</h1><p class="muted" style="margin-top:10px;max-width:58ch">Здесь все задания, где ответ был неверным. Решишь правильно, и задание исчезнет из списка.</p></div></div>
     ${list.length ? `<div style="max-width:780px;display:flex;flex-direction:column;gap:12px">${list.map((q) => { const r = QREG[q]; return `<div><div class="tiny muted" style="margin:0 0 6px 6px">${r.task ? `<a href="#/exam/${r.task.n}">Контрольная, задание ${r.task.n}</a>` : r.bankRef ? `<a href="#/${r.bankRef.link}">${esc(r.bankRef.label)}</a>` : `<a href="#/l/${r.lesson.id}">${esc(r.lesson.title)}</a>`}</div>${r.task ? `<div class="paper" style="margin-bottom:8px;padding:16px 18px"><div class="blocks">${renderBlocks(r.task.isCase ? r.task.cond.slice(-1) : r.task.cond)}</div></div>` : r.bankRef && r.bankRef.cond && r.bankRef.cond.length ? `<div class="paper" style="margin-bottom:8px;padding:16px 18px"><div class="blocks">${renderBlocks(r.bankRef.cond)}</div></div>` : ""}${quizHTML(q, r.item, { noBadge: true })}</div>`; }).join("")}</div>` : `<div class="empty"><p class="h-sm">Ошибок нет</p><p>Решай задания в уроках и контрольной: всё, что не получится с первого раза, появится здесь.</p><a class="pill ink" href="#/exam" style="margin-top:14px">Решать контрольную</a></div>`}`;
   }
 
@@ -1363,11 +1365,10 @@
   function buildIndex() {
     searchIndex = [];
     LESSONS.forEach((l) => (l.sections || []).forEach((s, si) => searchIndex.push({ title: l.title, sub: s.title, text: (s.blocks || []).map(blockText).join(" ").replace(/\*\*/g, "").replace(/\n(- )?/g, " "), link: `l/${l.id}`, scroll: `sec-${si}` })));
-    TASKS.forEach((t) => searchIndex.push({ title: `Контрольная, задание ${t.n}`, sub: t.topic, text: t.cond.map(blockText).join(" "), link: `exam/${t.n}` }));
+    KT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Контрольная, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `kr/${t.n}/${vi + 1}` })));
     MODS.forEach((m) => (m.practice || []).forEach((p) => searchIndex.push({ title: p.title, sub: "Практикум", text: (p.condition || []).map(blockText).join(" "), link: `p/${p.id}` })));
     OPENQ.forEach((o) => searchIndex.push({ title: o.q, sub: "Вопрос на теорию", text: o.model, link: "bank/open" }));
     SCHEMES.forEach((x) => searchIndex.push({ title: x.title, sub: "Схема", text: `${x.note} ${x.text.join(" ")}`, link: "schemes", scroll: `sch-${x.id}` }));
-    Object.keys(BK.bank).forEach((n) => BK.bank[n].forEach((t, i) => searchIndex.push({ title: n === "18" ? `Банк, сквозная задача «${t.company}»` : `Банк, задание ${n}`, sub: `Задание ${i + 1}`, text: t.cond.map(blockText).join(" "), link: `bank/${n}`, scroll: `bank.${n}.${i}` })));
   }
   function openSearch() {
     if (!searchIndex) buildIndex();
@@ -1397,7 +1398,7 @@
   function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 
   /* ---------- Банк заданий ---------- */
-  const trainTabs = (cur) => `<div class="chips" style="margin-bottom:20px">${[["bank", "Банк"], ["train", "Тренажёры"], ["cards", "Карточки"], ["mistakes", "Ошибки"]].map(([k, t]) => `<a class="chip ${cur === k ? "on" : ""}" href="#/${k}">${t}</a>`).join("")}</div>`;
+  const trainTabs = (cur) => `<div class="chips" style="margin-bottom:20px">${[["sim", "Тренажёр"], ["cards", "Карточки"], ["mistakes", "Ошибки"]].map(([k, t]) => `<a class="chip ${cur === k ? "on" : ""}" href="#/${k}">${t}</a>`).join("")}</div>`;
   const bankDone = (n) => (BK.bank[n] || []).filter((_, i) => isOk(`bank.${n}.${i}`)).length;
   function viewBank() {
     const done = BK.types.reduce((a, t) => a + bankDone(t.n), 0);
@@ -1498,41 +1499,35 @@
 
   /* ---------- Роутер ---------- */
   let prevRoute = "";
+/*@@KR_VIEWS@@*/
   function route() {
     const parts = location.hash.replace(/^#\//, "").split("/"), r = parts[0] || "", a = parts[1];
-    closeOv(); clearInterval(mockTimer);
-    if (r === "exam" && $("#wheel") && prevRoute === "exam") {
-      const n = clampN(a); updateExam(n); dpBarRefresh(); prevRoute = r; return;
-    }
+    closeOv(); clearInterval(mockTimer); clearInterval(krmTimer);
     let html = "";
-    if (r === "") html = viewHome();
+    if (r === "") html = viewKRHome();
+    else if (r === "course" || r === "plan") html = viewCourse();
+    else if (r === "leak" || r === "exam" || r === "variants" || r === "v" || r === "notes" || r === "mu") html = viewLeak();
+    else if (r === "reports") html = viewReports();
+    else if (r === "kr") html = viewKRTask(a, parts[2]);
+    else if (r === "sim") html = a ? viewSimTask(a) : viewSim();
+    else if (r === "bank" || r === "train") html = viewSim();
+    else if (r === "mock2" || r === "mock") html = a === "result" ? viewKRMockResult() : viewKRMock();
     else if (r === "theory") html = viewTheory();
     else if (r === "m") html = viewModule(a);
     else if (r === "l") html = viewLesson(a);
     else if (r === "p") html = viewPractice(a);
-    else if (r === "exam") html = examShell(clampN(a));
-    else if (r === "mock") html = a === "result" ? viewMockResult() : viewMock();
-    else if (r === "reports") html = viewReports();
-    else if (r === "train") html = a ? viewTrainer(a) : viewTrain();
     else if (r === "cards") html = viewCards(a || "");
     else if (r === "cheat") html = viewCheat(a || "");
     else if (r === "mistakes") html = viewMistakes();
-    else if (r === "plan") html = a === "auto" || !dpActive() ? viewPlan() : viewDays(a);
-    else if (r === "notes") html = viewNotes();
     else if (r === "account") html = viewAccount();
-    else if (r === "bank") html = a === "open" ? (OPENQ.length ? viewOpenBank() : viewBank()) : a ? viewBankType(+a) : viewBank();
-    else if (r === "mu") html = viewMU();
-    else if (r === "variants") html = viewVariants();
-    else if (r === "v") html = parts[2] === "study" ? viewVariantStudy(+a) : parts[2] === "print" ? viewVariantPrint(+a) : viewVariant(+a);
     else if (r === "schemes") { const gs = [...new Set(SCHEMES.map((x) => x.group))]; html = viewSchemes(a != null && a !== "" ? gs[+a] : null); }
     else html = notFound();
-    if (r === "plan" && a !== "auto" && dpActive()) setDpCtx((DP.days.find((d) => d.date === a) || dpToday()).date);
+    if (false) setDpCtx((DP.days.find((d) => d.date === a) || dpToday()).date);
     shell(r, (r === "plan" || r === "" ? "" : dpBar(curLink())) + html);
     dpBarCenter();
     vizInitAll();
     window.scrollTo(0, pendingScroll ? window.scrollY : 0);
-    if (r === "exam") { layoutWheel(clampN(a)); }
-    if (r === "mock" && S.mock.active && a !== "result") startMockClock();
+    if (r === "mock2" && krM().active && a !== "result") krmClock();
     if (pendingScroll) { const el = document.getElementById(pendingScroll); pendingScroll = null; if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 30); }
     prevRoute = r;
     hubSum();
@@ -1578,6 +1573,7 @@
     const goS = e.target.closest("[data-go-scroll]"); if (goS) pendingScroll = goS.dataset.goScroll;
     if (!ac) return;
     const act = ac.dataset.act, qz = ac.closest(".qz");
+    if (krAct(act, ac)) return;
     const isMock = qz && qz.dataset.mock;
     if ((act === "opt" || act === "tf" || act === "pick") && ac.getAttribute("aria-disabled") === "true") { if (qtipFor === ac && qtipPinned) qtipHide(); else qtipShow(ac, true); return; }
     if (act === "opt") {
@@ -1737,6 +1733,7 @@
   function aiContext() {
     const parts = location.hash.replace(/^#\//, "").split("/"), r = parts[0] || "", a = parts[1], h1 = $("#view h1");
     if (r === "l" && LMAP[a]) return { label: `Урок «${LMAP[a].title}»`, topic: `модуль «${LMAP[a].mod.title}», урок «${LMAP[a].title}»` };
+    if (r === "kr" || r === "sim") { const t = krT(Math.min(KN, Math.max(1, parseInt(a, 10) || 1))); return { label: `Задание ${t.n} контрольной`, topic: `задание ${t.n} контрольной, тема «${t.topic}»`, cond: (t.v[0].cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
     if (r === "exam") { const t = TASKS[clampN(a) - 1]; return { label: `Задание ${t.n} контрольной`, topic: `задание ${t.n} контрольной, тема «${t.topic}»`, cond: (t.cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
     const title = h1 ? h1.textContent.trim() : "Финучёт";
     return { label: title, topic: `страница «${title}» на учебной платформе` };
