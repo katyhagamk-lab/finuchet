@@ -47,21 +47,59 @@
 
   /* ---------- Главная ---------- */
   function viewKRHome() {
-    const ready = krReadiness(), left = daysLeft(), nx = krNext(), done = KT.filter((t) => stepDone(t.n)).length, leak = KT.reduce((a, t) => a + t.v.filter((_, vi) => leakOk(t.n, vi)).length, 0), leakAll = KT.reduce((a, t) => a + t.v.length, 0);
+    const ready = krReadiness(), left = daysLeft(), nx = krNext(), done = KT.filter((t) => stepDone(t.n)).length, leak = KT.reduce((a, t) => a + t.v.filter((_, vi) => leakOk(t.n, vi)).length, 0), leakAll = KT.reduce((a, t) => a + t.v.length, 0), errs = mistakes().length;
     const last = krM().history[krM().history.length - 1];
-    const head = left == null || left < 0 ? "Контрольная по финучёту" : left > 0 ? `До контрольной ${left} ${plural(left, "день", "дня", "дней")}` : "Контрольная сегодня";
-    return `<section class="mesh mesh-magenta" style="padding:34px;margin-bottom:18px;border-radius:var(--r-lg)">
-      <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end"><div style="max-width:60ch"><h1 class="h-xl">${head}</h1><p style="margin-top:12px;font-size:18px">Вся платформа построена вокруг слитой контрольной: 25 заданий, два варианта. Пройди курс по шагам, и каждое задание будет решаться без ошибок.</p></div><div style="text-align:right"><span class="dots" style="font-size:88px;line-height:1">${ready}<small style="font-size:30px">%</small></span><div class="small">готовность</div></div></div>
-      ${krTiles(0)}
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center"><a class="pill ink" href="#/${nx.link}">Дальше: ${esc(nx.title)}</a><button class="pill" data-act="settings">Дата контрольной</button></div>
+    const headline = left == null ? "Контрольная по финучёту" : left > 0 ? `До контрольной ${left} ${plural(left, "день", "дня", "дней")}` : left === 0 ? "Контрольная сегодня" : "Контрольная по финучёту";
+    const nextL = nx.link.startsWith("l/") ? LMAP[nx.link.slice(2)] : (lessonsOf(nx.n || 1)[0] || LESSONS.find((l) => lessonState(l) !== "done"));
+    const pillPos = LESSONS.length && nextL ? ((nextL.idx + 0.5) / LESSONS.length) * 100 : 50;
+    const bars = KT.map((t) => { const m = stepPct(t.n), lv = m >= 0.67 ? "l3" : m >= 0.34 ? "l2" : m > 0 ? "l1" : ""; return `<a href="#/kr/${t.n}" class="${lv}" title="Задание ${t.n}: ${esc(t.topic)}" aria-label="Задание ${t.n}">${"<i></i>".repeat(8)}</a>`; }).join("");
+    const ticks = 41, nowTick = left == null ? -1 : Math.max(0, Math.min(ticks - 1, ticks - 1 - Math.min(Math.max(left, 0), ticks - 1)));
+    const ruler = Array.from({ length: ticks }, (_, i) => `<i class="${i === nowTick ? "now" : ""}"></i>`).join("");
+    const labels = MODS.map((m) => `<span style="flex:${(m.lessons || []).length || 0.01} 1 0">${esc(SHORT[m.id] || m.title)}</span>`).join("");
+    const trackCols = LESSONS.map((l) => { const st = lessonState(l), secs = (l.sections || []).length, dots = Math.max(2, Math.min(9, secs * 2)); return `<a class="track-col ${st === "done" ? "done" : st === "part" ? "part" : ""}${(l.examTasks || []).length ? " ex" : ""}" href="#/l/${l.id}" title="${esc(l.title)}" aria-label="${esc(l.title)}">${"<i></i>".repeat(dots)}</a>`; }).join("");
+    const tiles = KT.map((t) => `<a class="tile ${statDot(t.n) === "seen" ? "" : statDot(t.n)}" href="#/kr/${t.n}" title="Задание ${t.n}: ${esc(t.topic)}">${t.n}</a>`).join("");
+    return `
+    <section class="hero">
+      <div class="hero-title">
+        <h1 class="h-xl">${esc(headline)}</h1>
+        <div class="hero-stats">
+          <div class="stat"><span class="dots">${done}</span><span class="tag">${plural(done, "шаг курса пройден", "шага курса пройдено", "шагов курса пройдено")} из ${KN}</span></div>
+          <div class="stat"><span class="dots">${leak}</span><span class="tag">${plural(leak, "слитое задание решено", "слитых задания решено", "слитых заданий решено")} из ${leakAll}</span></div>
+          <div class="stat"><span class="dots">${errs}</span><span class="tag">${plural(errs, "ошибка к разбору", "ошибки к разбору", "ошибок к разбору")}</span></div>
+        </div>
+      </div>
+      <a href="#/mistakes" class="white side-card"><h3>Работа над ошибками</h3><span class="round sm" style="background:var(--card)">${ICON.plus}</span><span class="dots" style="font-size:46px">${errs}</span><span class="tiny muted">${errs ? "Реши заново всё, что не вышло" : "Сюда попадут неверные ответы"}</span></a>
+      <a href="#/mock2" class="mesh mesh-pink side-card" style="border-radius:var(--r-lg);padding:18px"><h3>Пробная контрольная</h3><span class="round sm" style="color:var(--ink)">${ICON.plus}</span><div class="target"></div><span class="tiny" style="text-align:center;opacity:.95">${last ? `Прошлый результат ${last.score} из ${last.total}` : `${KN} заданий на ${KR.meta.minutes} минут`}</span></a>
     </section>
+    <section class="track" aria-label="Дорожка уроков">
+      <a class="track-pill" href="#/${nx.link}" style="left:${Math.max(16, Math.min(84, pillPos))}%"><span class="ring" style="width:18px;height:18px"></span><span>${esc(nx.title.length > 42 ? nx.title.slice(0, 40) + "…" : nx.title)}<small>Следующий шаг</small></span></a>
+      <div class="track-row">${trackCols || '<span class="small muted">Уроки появятся здесь</span>'}</div>
+      <div class="track-labels">${labels}</div>
+    </section>
+    <section class="main-grid">
+      <div class="mesh mesh-green bigcard"><div class="ttl">Готовность к контрольной</div><div class="bignum dots">${ready}</div><div class="sub">${ready >= 80 ? "Можно идти писать" : ready >= 50 ? "Хороший темп" : ready > 0 ? "Подготовка идёт" : "Реши первое задание"}</div><div class="bars" aria-label="Готовность по ${KN} заданиям">${bars}</div></div>
+      <div class="mesh mesh-orange bigcard"><div class="ttl">Дата контрольной</div><div class="bignum dots">${left == null ? "–" : Math.max(0, left)}</div><div class="sub">${left == null ? "Укажи дату контрольной" : plural(Math.max(0, left), "день остался", "дня осталось", "дней осталось")}</div><input type="date" class="date-input" data-inp="examDate" aria-label="Дата контрольной" min="${dateMin()}" max="${dateMax()}" value="${esc(S.examDate)}"><div class="ruler" aria-hidden="true">${ruler}</div></div>
+      <div class="pending"><h3>Что делать дальше</h3><a class="round sm" href="#/course" style="position:absolute;right:16px;top:16px" aria-label="Весь курс">${ICON.next}</a>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:14px;margin-top:14px;flex:1"><div style="display:flex;flex-direction:column"><span class="h-sm">${esc(nx.title)}</span><span class="small muted" style="margin-top:4px">${nx.n ? `задание ${nx.n} из ${KN}` : "финиш курса"}</span><div class="slider" aria-hidden="true"><b style="width:${ready}%"></b><i style="left:${Math.max(2, ready)}%"></i></div><span class="tiny muted">Шаг ${Math.min(done + 1, KN)} из ${KN}</span></div><div style="background:rgba(255,255,255,.72);border-radius:26px;width:88px;display:grid;place-items:center"><div class="blob" style="--c:${nextL && nextL.mod ? COLORS[nextL.mod.id] : "#F4802B"}"></div></div></div><a class="pill ink" href="#/${nx.link}" style="margin-top:16px">Продолжить</a>
+      </div>
+    </section>
+    <div class="sechead"><div><h2 class="h-lg">Карта контрольной</h2><p class="muted small" style="margin-top:4px">${KN} заданий с разбором. Зелёным отмечены пройденные, розовым те, где была ошибка.</p></div><a class="pill" href="#/leak">Все задания</a></div>
+    <div class="exam-map kr25">${tiles}</div>
+    <div class="sechead"><div><h2 class="h-lg">Подготовка</h2><p class="muted small" style="margin-top:4px">Четыре раздела по порядку: от курса к пробнику.</p></div><a class="pill" href="#/course">Открыть курс</a></div>
+    <div class="tr-grid">
+      ${toolCard("course", "Курс подготовки", `${KN} шагов по порядку тем: теория, слитое задание с разбором и тренажёр, пока не решишь ${SIM_GOAL} похожих подряд.`, "#3FB568", `${done} из ${KN} шагов`)}
+      ${toolCard("leak", "Слитые задания", "Все задания с фото в обоих вариантах, с верными ответами и решением как на контрольной.", "#F0558C", `${leak} из ${leakAll}`)}
+      ${toolCard("sim", "Тренажёр", "К каждому номеру поток похожих заданий: тесты из банка аналогов и расчёты с новыми числами.", "#8EBB2C", "Новые числа")}
+      ${toolCard("mock2", "Пробная контрольная", `${KN} заданий на время, без подсказок. Проверка и разбор после сдачи.`, "#F4802B", "Как настоящая")}
+    </div>
+    <div class="sechead"><div><h2 class="h-lg">Теория</h2><p class="muted small" style="margin-top:4px">Теория, примеры и мини-задания после каждой порции.</p></div><a class="pill" href="#/theory">Все модули</a></div>
+    <div class="mod-grid">${MODS.map(modCard).join("")}</div>
+    <div class="sechead"><h2 class="h-lg">Инструменты</h2></div>
     <div class="tr-grid" style="margin-bottom:18px">
-      <a class="tr" href="#/course"><div style="display:flex;justify-content:space-between"><span class="tag lime">Курс</span><span class="small muted">${done} из ${KN} шагов</span></div><h3>Курс подготовки</h3><p>25 шагов по порядку тем. В каждом: теория → слитое задание с разбором → тренажёр, пока не решишь ${SIM_GOAL} похожих подряд.</p></a>
-      <a class="tr" href="#/leak"><div style="display:flex;justify-content:space-between"><span class="tag lime">Слитые</span><span class="small muted">${leak} из ${leakAll}</span></div><h3>Только слитые задания</h3><p>Все задания с фото в обоих вариантах, с правильными ответами (на фото много ошибок) и решением как на контрольной.</p></a>
-      <a class="tr" href="#/sim"><span class="tag lime" style="align-self:flex-start">Тренажёр</span><h3>Похожие задания</h3><p>К каждому из 25 номеров бесконечный поток заданий того же типа: тесты из банка аналогов, расчёты с новыми числами.</p></a>
-      <a class="tr" href="#/mock2"><div style="display:flex;justify-content:space-between"><span class="tag lime">Пробник</span>${last ? `<span class="small muted">последний ${last.score} из ${last.total}</span>` : ""}</div><h3>Пробная контрольная</h3><p>25 заданий в формате настоящей работы, с таймером, без подсказок. Проверка и разбор после сдачи.</p></a>
-      <a class="tr" href="#/theory"><span class="tag" style="align-self:flex-start">Теория</span><h3>Вся теория курса</h3><p>8 модулей: основы и регулирование, объекты учёта, техника, запасы и зарплата, ОС и НМА, вложения, кредиты и капитал, финрезультат, анализ.</p></a>
-      <a class="tr" href="#/schemes"><span class="tag" style="align-self:flex-start">Повторение</span><h3>Схемы, карточки, шпаргалки</h3><p>Наглядные схемы тем и карточки с терминами и правилами.</p><div class="foot"><span class="small muted"><a href="#/cards">Карточки</a> · <a href="#/cheat">Шпаргалки</a></span></div></a>
+      ${toolCard("schemes", "Схемы", `${SCHEMES.length} схем, чтобы проще запомнить связи и правила.`, "#B23FA3", "")}
+      ${toolCard("cards", "Карточки", "Термины и правила на повторение: что не помнишь, вернётся снова.", "#6FA7B8", "")}
+      ${toolCard("cheat", "Шпаргалки", "Главное по каждой теме коротко, чтобы пробежать перед работой.", "#6E9BE8", "")}
+      ${toolCard("mistakes", "Работа над ошибками", "Все задания, где был неверный ответ: реши их заново.", "#F0558C", errs ? `${errs} к разбору` : "")}
     </div>
     <div class="white"><h2 class="h-md" style="margin-bottom:10px">Что известно о контрольной</h2><ul class="kr-facts">${KR.meta.facts.map((f) => `<li>${md(f)}</li>`).join("")}</ul></div>`;
   }
