@@ -110,8 +110,8 @@ window.KRGEN = (function () {
   /* Слитые варианты тоже идут в пул */
   KR.tasks.filter((t) => t.n <= 9).forEach((t) => t.v.forEach((v) => POOL[t.n].push(Q(v.cond.map((b) => b.text).join(" "), v.quiz.options, v.quiz.answer, v.quiz.ow, v.quiz.why))));
 
-  function fromPool(n, r) {
-    const it = pick(r, POOL[n]), order = shuffle(r, [0, 1, 2, 3]);
+  function fromPool(n, r, idx) {
+    const it = idx == null ? pick(r, POOL[n]) : POOL[n][idx % POOL[n].length], order = shuffle(r, [0, 1, 2, 3]);
     return {
       cond: [P(it.q)],
       quiz: { type: "choice", keep: true, q: "Выбери один ответ", options: order.map((i) => it.o[i]), answer: order.indexOf(it.a), why: it.why, ow: order.map((i) => it.ow[i]) },
@@ -401,9 +401,9 @@ window.KRGEN = (function () {
   }
 
   const GEN = { 10: g10, 11: g11, 12: g12, 13: g13, 14: g14, 15: g15, 16: g16, 17: g17, 18: g18, 19: g19, 20: g20, 21: g21, 22: g22, 23: g23 };
-  function make(n, seed) {
+  function make(n, seed, idx) {
     const r = rngOf(seed * 31 + n);
-    if (n <= 9) return fromPool(n, r);
+    if (n <= 9) return fromPool(n, r, idx);
     if (n === 24 || n === 25) { const c = kcase(seed), t = n === 24 ? c.t24 : c.t25; return { caseCond: c.cond, cond: t.cond, quiz: t.quiz, sol: t.sol, open: t.open }; }
     return GEN[n](r);
   }
