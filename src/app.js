@@ -105,7 +105,15 @@
   function paintSync() {
     const dot = $("#acc-dot"); if (dot) dot.className = "acc-dot " + (accCode && cloudOn() ? sync.state : "off");
     const st = $("#sync-status"); if (st) st.innerHTML = syncText();
+    const w = $("#sync-warn"); if (w) w.hidden = !syncWarnOn();
   }
+  /* Плашки сверху страницы. Копия с диска (file://) хранит прогресс отдельно от сайта: без плашки кажется, что прогресс пропал.
+     Облако: если код введён, а сохранить не выходит, прогресс есть только в этом браузере. */
+  const SITE_URL = "https://katyhagamk-lab.github.io/finuchet/";
+  const isLocalCopy = location.protocol === "file:";
+  let syncWarnOff = (() => { try { return sessionStorage.getItem("fu-syncwarn-off") === "1"; } catch (e) { return false; } })();
+  const syncWarnOn = () => !!(accCode && cloudOn() && sync.state === "error" && !syncWarnOff);
+  const topWarns = () => `${isLocalCopy ? `<div class="top-warn no-print" role="note"><b>Это копия платформы с диска.</b><span>Прогресс здесь хранится отдельно от сайта, и на сайте его не будет.</span><a href="${SITE_URL}${location.hash}">Открыть сайт</a></div>` : ""}<div class="top-warn no-print" id="sync-warn" role="status"${syncWarnOn() ? "" : " hidden"}><b>Облако не отвечает.</b><span>Прогресс сохраняется только в этом браузере, на других устройствах его не будет.</span><a href="#/account">Подробнее</a><button data-act="syncwarn-off">Скрыть</button></div>`;
   function syncText() {
     if (!cloudOn()) return "Облако ещё не подключено: прогресс сохраняется только в этом браузере.";
     if (!accCode) return "Код не введён: прогресс сохраняется только в этом браузере.";
@@ -411,7 +419,7 @@
   const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", course: "course", plan: "course", leak: "leak", kr: "course", exam: "leak", sim: "sim", train: "sim", bank: "sim", mistakes: "sim", mock2: "mock2", mock: "mock2", reports: "sim" }[r] ?? "");
   function shell(route, html) {
     const key = navKey(route);
-    app.innerHTML = `<div class="shell"><header class="top"><a class="hub-btn" href="${HUB_URL}" aria-label="Все предметы" title="Все предметы">${ICON.hub}<span>Все предметы</span></a><a class="brand" href="#/"><i></i>Финучёт</a><nav class="seg" aria-label="Разделы">${NAV.map(([k, t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav><button class="round" data-act="search" aria-label="Поиск">${ICON.search}</button><a class="round acc-btn ${route === "account" ? "on" : ""}" href="#/account" aria-label="Аккаунт">${ICON.user}<i id="acc-dot" class="acc-dot ${accCode && cloudOn() ? sync.state : "off"}"></i></a><button class="round" data-act="settings" aria-label="Настройки">${ICON.gear}</button></header><main id="view">${html}</main></div><nav class="bottombar" aria-label="Разделы">${NAV.map(([k, , t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav>`;
+    app.innerHTML = `<div class="shell"><header class="top"><a class="hub-btn" href="${HUB_URL}" aria-label="Все предметы" title="Все предметы">${ICON.hub}<span>Все предметы</span></a><a class="brand" href="#/"><i></i>Финучёт</a><nav class="seg" aria-label="Разделы">${NAV.map(([k, t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav><button class="round" data-act="search" aria-label="Поиск">${ICON.search}</button><a class="round acc-btn ${route === "account" ? "on" : ""}" href="#/account" aria-label="Аккаунт">${ICON.user}<i id="acc-dot" class="acc-dot ${accCode && cloudOn() ? sync.state : "off"}"></i></a><button class="round" data-act="settings" aria-label="Настройки">${ICON.gear}</button></header>${topWarns()}<main id="view">${html}</main></div><nav class="bottombar" aria-label="Разделы">${NAV.map(([k, , t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav>`;
   }
   const crumbs = (items) => `<nav class="crumbs">${items.map(([h, t], i) => (h ? `<a href="#/${h}">${esc(t)}</a>` : `<b style="font-weight:450;color:var(--ink)">${esc(t)}</b>`) + (i < items.length - 1 ? "<span>/</span>" : "")).join("")}</nav>`;
 
@@ -443,8 +451,9 @@
   /* ---------- План по дням до контрольной (src/dayplan.js) ---------- */
   const DP = window.DAYPLAN || null;
   const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  /* План не гаснет, пока не прошла и дата из плана, и дата контрольной, которую поставили в настройках */
-  const dpActive = () => !!(DP && localDay() <= (S.examDate > DP.exam ? S.examDate : DP.exam));
+  /* План по дням составлен под прошлую контрольную (22 задания, 13 ноября) и после её даты не включается,
+     даже если в настройках стоит новая дата: его пункты ведут к старым заданиям. Новая контрольная идёт по курсу. */
+  const dpActive = () => !!(DP && localDay() <= DP.exam);
   const dpDate = (s, o) => new Date(s + "T12:00:00").toLocaleDateString("ru-RU", o);
   const DP_KIND = { lesson: "Урок", exam: "Контрольная", bank: "Банк", train: "Тренажёр", case: "Тренажёр", variant: "Вариант", mistakes: "Ошибки", open: "Своими словами", notes: "Спорные места", mu: "Методичка", cheat: "Шпаргалка", cards: "Карточки", reports: "Бланки", schemes: "Схемы" };
   const varDone = (v) => S.mock.history.some((r) => r.mode === "var" && r.v === v);
@@ -635,11 +644,33 @@
     const secs = l.sections.map((s, si) => `<section class="section" id="sec-${si}"><h2>${esc(s.title)}</h2><div class="blocks">${renderBlocks(s.blocks)}</div>${si === 0 && vizFor("lesson", l.id).length ? `<div style="margin-top:18px;display:flex;flex-direction:column;gap:14px">${vizFor("lesson", l.id).map(vizBlock).join("")}</div>` : ""}<div class="check"><div class="check-head"><span class="ring"></span><h3>Проверь себя</h3><span class="small muted" data-secstat="${si}"></span></div>${(s.quiz || []).map((q, qi) => quizHTML(`${l.id}.s${si}.q${qi}`, q)).join("")}</div></section>`).join("");
     const examLinks = (l.examTasks || []).map((n) => `<a class="tag lime" href="#/kr/${n}">Задание ${n}</a>`).join(" ");
     const caseEx = false, wide = !!RP_LESSONS[l.id] || caseEx;
-    const examSec = (LESSON_EXAM[l.id] || []).length ? `<div class="section" id="sec-exam"><h2>Как это было на контрольной</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Задание со слитой контрольной на только что пройденную тему. Решённое здесь засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${LESSON_EXAM[l.id].map(krInline).join("")}</div></div>` : "";
+    /* Задания контрольной по теме урока. Если урок последний в теории к заданию, задание стоит прямо здесь.
+       Если нет, карточка: решить задание сейчас или идти к следующему уроку этого же задания. */
+    const krHere = KT.filter((t) => t.lessons.includes(l.id));
+    const krNow = krHere.filter((t) => t.lessons[t.lessons.length - 1] === l.id), krLater = krHere.filter((t) => !krNow.includes(t));
+    const krNextL = (t) => { const ls = lessonsOf(t.n), rest = ls.slice(ls.indexOf(l) + 1); return rest.find((x) => lessonState(x) !== "done") || null; };
+    const krLaterCard = (t) => {
+      const ls = lessonsOf(t.n), pos = ls.indexOf(l), nx = krNextL(t);
+      return `<div class="kr-later"><div class="kr-later-h"><span class="tag ${leakDone(t.n) ? "ok" : "lime"}">Задание ${t.n}${leakDone(t.n) ? " решено" : ""}</span><h3 class="h-sm">${esc(t.topic)}</h3></div>
+        <p class="small muted">Это урок ${pos + 1} из ${ls.length} в теории к заданию. Решить его можно уже сейчас, а если не выйдет, разбор подскажет, какой урок нужен.</p>
+        <div class="kr-ls">${ls.map((x) => `<a href="#/l/${x.id}" class="${x === l ? "cur " : ""}${lessonState(x)}">${esc(x.title)}</a>`).join("")}</div>
+        <div class="qz-actions"><a class="pill ink" href="#/kr/${t.n}">Решить задание ${t.n}</a>${nx ? `<a class="pill" href="#/l/${nx.id}">Следующий урок к заданию ${t.n}</a>` : ""}</div></div>`;
+    };
+    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>Задания с контрольной по этой теме</h2>${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на контрольной: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => krInline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
+    /* Главная кнопка внизу ведёт по шагу курса: следующий урок к этому же заданию, потом само задание, потом тренажёр */
+    const krFocus = krHere.find((t) => !stepDone(t.n)) || null;
+    const stepBtns = (() => {
+      if (!krFocus) return "";
+      const n = krFocus.n, nx = krNextL(krFocus), here = krNow.includes(krFocus);
+      const main = nx ? `<a class="pill ink" href="#/l/${nx.id}" title="${esc(nx.title)}">Дальше: теория к заданию ${n}</a>`
+        : !leakDone(n) ? (here ? `<a class="pill ink" href="#/l/${l.id}" data-scroll="sec-exam">Решить задание ${n}</a>` : `<a class="pill ink" href="#/kr/${n}">Решить задание ${n}</a>`)
+        : `<a class="pill ink" href="#/sim/${n}">Дальше: похожие на задание ${n}</a>`;
+      return `${main}<a class="pill" href="#/course">Вернуться в курс</a>`;
+    })();
     return `${crumbs([["", "Главная"], ["theory", "Теория"], [`m/${m.id}`, SHORT[m.id] || m.title], ["", l.title]])}
     <div class="reader${wide ? " has-rp" : ""}" data-lesson="${l.id}"><article class="r-main"><header style="margin-bottom:30px"><h1 class="h-lg" style="font-size:clamp(31px,3.8vw,46px)">${esc(l.title)}</h1><p class="muted" style="margin-top:10px;max-width:62ch">${esc(l.summary || "")}</p><div class="chips" style="margin-top:12px;align-items:center"><span class="tag">${l.minutes || 10} мин</span>${examLinks}</div><p class="src-line">Источник: ${esc(l.src || "")}</p></header>${schemesFor("lesson", l.id).length ? `<div style="margin-bottom:36px">${schemeStrip(schemesFor("lesson", l.id))}</div>` : ""}${secs}${wide ? `</article><div class="r-rp">${rpMini(l.id)}${caseEx ? examSec : ""}</div><article class="r-rest">` : ""}${openFor(l.id).length ? `<div class="section" id="sec-open"><h2>Ответь своими словами</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Напиши ответ, как на устном опросе. Проверка ищет в нём ключевые идеи и показывает, что упущено.</p><div class="check" style="margin-top:0">${openFor(l.id).map((o) => quizHTML(`open.${o.id}`, QREG[`open.${o.id}`].item)).join("")}</div></div>` : ""}${caseEx ? "" : examSec}
-      <div class="glass" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-radius:28px"><button class="pill ghost" data-act="manual" data-id="${l.id}">${S.manual[l.id] ? "Снять отметку «изучено»" : "Отметить как изученный"}</button><div style="display:flex;gap:8px;flex-wrap:wrap">${prev ? `<a class="pill" href="#/l/${prev.id}">Назад</a>` : ""}${(() => { const c = dpFor(`l/${l.id}`), pn = c && dpAfter(c); return pn ? `${nxt ? `<a class="pill" href="#/l/${nxt.id}">Следующий урок</a>` : ""}<a class="pill ink" href="#/${pn.link}" title="${esc(pn.title)}">Дальше по плану</a>` : nxt ? `<a class="pill ink" href="#/l/${nxt.id}">Следующий урок</a>` : `<a class="pill ink" href="#/exam">К контрольной</a>`; })()}</div></div></article>
-    <div class="toc-col"><aside class="toc"><h4>В этом уроке</h4>${l.sections.map((s, si) => `<a href="#/l/${l.id}" data-scroll="sec-${si}" data-toc="${si}" class="${secState(l, si)}"><i></i><span>${esc(s.title)}</span></a>`).join("")}${openFor(l.id).length ? `<a href="#/l/${l.id}" data-scroll="sec-open" class="${openFor(l.id).every((o) => isOk(`open.${o.id}`)) ? "done" : ""}"><i></i><span>Ответь своими словами</span></a>` : ""}${RP_LESSONS[l.id] ? `<a href="#/l/${l.id}" data-scroll="sec-rp" class="${(() => { const c = rpMiniCount(l.id); return c.ok === c.total ? "done" : ""; })()}"><i></i><span>Строки в отчётах</span></a>` : ""}${(LESSON_EXAM[l.id] || []).length ? `<a href="#/l/${l.id}" data-scroll="sec-exam" class="${LESSON_EXAM[l.id].every((n) => isOk(`exam.${n}`)) ? "done" : ""}"><i></i><span>Задание с контрольной</span></a>` : ""}<div class="toc-progress" id="toc-progress">${tocProgress(l)}</div></aside></div></div>`;
+      <div class="glass" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-radius:28px"><button class="pill ghost" data-act="manual" data-id="${l.id}">${S.manual[l.id] ? "Снять отметку «изучено»" : "Отметить как изученный"}</button><div style="display:flex;gap:8px;flex-wrap:wrap">${prev ? `<a class="pill${stepBtns ? " ghost" : ""}" href="#/l/${prev.id}">Назад</a>` : ""}${stepBtns ? `${nxt && !(krFocus && krNextL(krFocus) === nxt) ? `<a class="pill ghost" href="#/l/${nxt.id}" title="${esc(nxt.title)}">Следующий урок модуля</a>` : ""}${stepBtns}` : (() => { const c = dpFor(`l/${l.id}`), pn = c && dpAfter(c); return pn ? `${nxt ? `<a class="pill" href="#/l/${nxt.id}">Следующий урок</a>` : ""}<a class="pill ink" href="#/${pn.link}" title="${esc(pn.title)}">Дальше по плану</a>` : nxt ? `<a class="pill ink" href="#/l/${nxt.id}">Следующий урок</a>` : `<a class="pill ink" href="#/course">К курсу подготовки</a>`; })()}</div></div></article>
+    <div class="toc-col"><aside class="toc"><h4>В этом уроке</h4>${l.sections.map((s, si) => `<a href="#/l/${l.id}" data-scroll="sec-${si}" data-toc="${si}" class="${secState(l, si)}"><i></i><span>${esc(s.title)}</span></a>`).join("")}${openFor(l.id).length ? `<a href="#/l/${l.id}" data-scroll="sec-open" class="${openFor(l.id).every((o) => isOk(`open.${o.id}`)) ? "done" : ""}"><i></i><span>Ответь своими словами</span></a>` : ""}${RP_LESSONS[l.id] ? `<a href="#/l/${l.id}" data-scroll="sec-rp" class="${(() => { const c = rpMiniCount(l.id); return c.ok === c.total ? "done" : ""; })()}"><i></i><span>Строки в отчётах</span></a>` : ""}${krHere.length ? `<a href="#/l/${l.id}" data-scroll="sec-exam" class="${krHere.every((t) => leakDone(t.n)) ? "done" : ""}"><i></i><span>${krHere.length > 1 ? `Задания ${krHere.map((t) => t.n).join(", ")}` : `Задание ${krHere[0].n}`} с контрольной</span></a>` : ""}<div class="toc-progress" id="toc-progress">${tocProgress(l)}</div></aside></div></div>`;
   }
   /* Сквозная задача: условие слева (не уезжает при прокрутке, своя прокрутка), вопросы и поля справа.
      Раскладка в две колонки включается, когда блоку хватает ширины (container query в styles.css); на узкой ширине условие сверху. */
@@ -1643,6 +1674,7 @@
       }).catch(() => { accCode = prev; ac.disabled = false; msg.innerHTML = `<span style="color:var(--bad)">Нет связи с облаком. Попробуй ещё раз чуть позже.</span>`; });
     }
     else if (act === "acc-copy") { const t = accCode; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Код скопирован")).catch(() => { const r = document.createRange(); r.selectNodeContents($("#acc-code")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("Выдели и скопируй код"); }); }
+    else if (act === "syncwarn-off") { syncWarnOff = true; try { sessionStorage.setItem("fu-syncwarn-off", "1"); } catch (err) {} paintSync(); }
     else if (act === "acc-sync") { pull(true).then(() => toast("Синхронизировано")).catch(() => toast("Нет связи с облаком")); }
     else if (act === "acc-logout") { if (ac.dataset.sure) { push(true); accCode = null; try { localStorage.removeItem(CODE_KEY); } catch (err) {} route(); toast("Вы вышли на этом устройстве"); } else { ac.dataset.sure = "1"; ac.textContent = "Точно выйти"; } }
     else if (act === "inline-sol") { const box = ac.closest(".exam-inline"); $$(".exam-inline-sol", box).forEach((x) => (x.hidden = false)); ac.remove(); }
