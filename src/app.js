@@ -419,7 +419,7 @@
   const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", course: "course", plan: "course", leak: "leak", kr: "course", exam: "leak", sim: "sim", train: "sim", bank: "sim", mistakes: "sim", mock2: "mock2", mock: "mock2", reports: "sim" }[r] ?? "");
   function shell(route, html) {
     const key = navKey(route);
-    app.innerHTML = `<div class="shell"><header class="top"><a class="hub-btn" href="${HUB_URL}" aria-label="Все предметы" title="Все предметы">${ICON.hub}<span>Все предметы</span></a><a class="brand" href="#/"><i></i>Финучёт</a><nav class="seg" aria-label="Разделы">${NAV.map(([k, t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav><button class="round" data-act="search" aria-label="Поиск">${ICON.search}</button><a class="round acc-btn ${route === "account" ? "on" : ""}" href="#/account" aria-label="Аккаунт">${ICON.user}<i id="acc-dot" class="acc-dot ${accCode && cloudOn() ? sync.state : "off"}"></i></a><button class="round" data-act="settings" aria-label="Настройки">${ICON.gear}</button></header>${topWarns()}<main id="view">${html}</main></div><nav class="bottombar" aria-label="Разделы">${NAV.map(([k, , t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav>`;
+    app.innerHTML = `<div class="shell"><header class="top"><a class="hub-btn" href="${HUB_URL}" aria-label="Все предметы" title="Все предметы">${ICON.hub}<span>Все предметы</span></a><a class="brand" href="#/"><i></i>Финучёт</a><nav class="seg" aria-label="Разделы">${NAV.map(([k, t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav><button class="round" data-act="search" aria-label="Поиск">${ICON.search}</button><a class="round acc-btn ${route === "account" ? "on" : ""}" href="#/account" aria-label="${cloudOn() ? "Аккаунт" : "Где хранится прогресс"}" title="${cloudOn() ? "Аккаунт" : "Прогресс сохраняется в этом браузере"}">${ICON.user}<i id="acc-dot" class="acc-dot ${accCode && cloudOn() ? sync.state : "off"}"></i></a><button class="round" data-act="settings" aria-label="Настройки">${ICON.gear}</button></header>${topWarns()}<main id="view">${html}</main></div><nav class="bottombar" aria-label="Разделы">${NAV.map(([k, , t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav>`;
   }
   const crumbs = (items) => `<nav class="crumbs">${items.map(([h, t], i) => (h ? `<a href="#/${h}">${esc(t)}</a>` : `<b style="font-weight:450;color:var(--ink)">${esc(t)}</b>`) + (i < items.length - 1 ? "<span>/</span>" : "")).join("")}</nav>`;
 
@@ -1418,9 +1418,9 @@
     const ov = document.createElement("div"); ov.className = "overlay"; ov.id = "ov";
     ov.innerHTML = `<div class="modal" role="dialog" aria-label="Настройки"><div class="modal-body"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 class="h-md">Настройки</h2><button class="round sm" style="background:var(--card)" data-act="close-ov" aria-label="Закрыть">${ICON.x}</button></div>
     <div class="settings-row"><span>Дата контрольной</span><input type="date" class="num" style="width:auto" data-inp="examDate" min="${dateMin()}" max="${dateMax()}" value="${esc(S.examDate)}"></div>
-    <div class="settings-row"><div><div>Аккаунт и облако</div><div class="small muted">Личный код, чтобы прогресс был на всех устройствах.</div></div><a class="pill" href="#/account" data-act="close-ov">Открыть</a></div>
+    <div class="settings-row"><div><div>Где хранится прогресс</div><div class="small muted">${cloudOn() ? "В этом браузере и в облаке по личному коду." : "В этом браузере: сохраняется сам при каждом ответе."}</div></div><a class="pill" href="#/account" data-act="close-ov">Подробнее</a></div>
     <div class="settings-row"><div><div>Сохранить прогресс в файл</div><div class="small muted">Пригодится при переносе на другой компьютер.</div></div><button class="pill" data-act="export">Скачать файл</button></div>
-    <div class="settings-row"><div><div>Загрузить прогресс из файла</div><div class="small muted">Текущий прогресс заменится.</div></div><label class="pill" style="cursor:pointer">Выбрать файл<input type="file" accept=".json" id="import-file" hidden></label></div>
+    <div class="settings-row"><div><div>Загрузить прогресс из файла</div><div class="small muted">Ответы из файла добавятся к текущим, ничего не пропадёт.</div></div><label class="pill" style="cursor:pointer">Выбрать файл<input type="file" accept=".json" id="import-file" hidden></label></div>
     <div class="settings-row"><div><div>Сбросить весь прогресс</div><div class="small muted">Удалит ответы, заметки и историю пробных.</div></div><button class="pill" data-act="reset">Сбросить</button></div>
     ${memoryOnly ? `<p class="small" style="color:var(--bad);margin-top:12px">Браузер не даёт сохранять данные: прогресс пропадёт при закрытии страницы. Используй «Скачать файл».</p>` : ""}</div></div>`;
     document.body.appendChild(ov);
@@ -1517,7 +1517,8 @@
     const doneL = LESSONS.filter((l) => lessonState(l) === "done").length, solved = TASKS.filter((t) => isOk(`exam.${t.n}`)).length, answered = Object.keys(S.quiz).length;
     const stats = `<div class="acc-stats"><div><span class="dots">${doneL}</span><small>уроков пройдено</small></div><div><span class="dots">${solved}</span><small>заданий контрольной</small></div><div><span class="dots">${answered}</span><small>ответов сохранено</small></div><div><span class="dots">${S.mock.history.length}</span><small>пробных и вариантов</small></div></div>`;
     const head = `${crumbs([["", "Главная"], ["", "Аккаунт"]])}<div class="pagehead"><div><h1 class="h-xl">Аккаунт</h1><p class="muted" style="margin-top:10px;max-width:60ch">Личный код хранит твой прогресс в облаке. Введи его на телефоне или другом компьютере, и все решённые задания окажутся там же.</p></div></div>`;
-    if (!cloudOn()) return `${head}<section class="mesh mesh-blue acc-hero"><h2 class="h-md">Облако ещё не подключено</h2><p>Прогресс уже сохраняется в этом браузере и не пропадает при обновлении страницы. Личный код заработает, как только будет подключено облачное хранилище.</p></section>${stats}`;
+    if (!cloudOn()) return `${crumbs([["", "Главная"], ["", "Прогресс"]])}<div class="pagehead"><div><h1 class="h-xl">Где хранится прогресс</h1></div></div><section class="mesh mesh-green acc-hero"><h2 class="h-md">Прогресс сохраняется в этом браузере</h2><p>Каждый ответ записывается сразу, перезагрузка страницы ничего не стирает. Хранилище своё у каждого браузера и профиля Chrome, а также у копии платформы, открытой с диска. Поэтому занимайся всегда на сайте и в одном профиле.</p></section>${stats}
+    <div class="white" style="margin-top:16px;display:flex;flex-direction:column;gap:10px"><h2 class="h-sm">Перенести на другой компьютер или в другой браузер</h2><p class="small muted">Скачай файл прогресса здесь и загрузи его там через «Настройки» → «Загрузить прогресс из файла». Ответы из файла добавятся к тем, что уже есть.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill ink" data-act="export">Скачать файл прогресса</button><label class="pill" style="cursor:pointer">Загрузить из файла<input type="file" accept=".json" id="import-file" hidden></label></div></div>`;
     if (accCode) return `${head}
       <section class="mesh mesh-blue acc-hero"><span class="small">Твой код аккаунта</span><div class="acc-code" id="acc-code">${esc(accCode)}</div><div class="acc-actions"><button class="pill" data-act="acc-copy">${ICON.copy}Скопировать код</button><button class="pill ghost" data-act="acc-sync">Синхронизировать сейчас</button></div><p class="small" id="sync-status">${syncText()}</p></section>
       ${stats}
@@ -1713,7 +1714,7 @@
       try { localStorage.setItem("ucheba:date:finuchet", JSON.stringify({ date: v, at: S.examDateAt })); } catch (err) {}
       clearTimeout(dateTimer); dateTimer = setTimeout(route, 700);
     }
-    if (t.id === "import-file" && t.files[0]) { const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.v !== 1) throw 0; S = Object.assign(DEF(), d); save(); closeOv(); route(); toast("Прогресс загружен"); } catch (err) { toast("Это не файл прогресса платформы"); } }; fr.readAsText(t.files[0]); }
+    if (t.id === "import-file" && t.files[0]) { const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.v !== 1) throw 0; const before = Object.keys(S.quiz || {}).length; S = mergeState(S, d); save(); closeOv(); route(); toast(`Прогресс загружен: ответов было ${before}, стало ${Object.keys(S.quiz).length}`); } catch (err) { toast("Это не файл прогресса платформы"); } }; fr.readAsText(t.files[0]); }
   });
   document.addEventListener("keydown", (e) => {
     const t = e.target, typing = t.matches && t.matches("input,textarea,select");
@@ -1755,6 +1756,8 @@
   window.addEventListener("online", () => { if (dirty) push(false); });
   route();
   pull(true).catch(() => {});
+  /* Просим браузер не очищать хранилище платформы при нехватке места */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   /* ---------- Спросить ИИ: вопрос собирается здесь, ответ в Claude или ChatGPT ---------- */
   var aiOn = false; // route() вызывается и до этого блока
   const AI = { sel: "", sec: "", pend: null, q: "" };
