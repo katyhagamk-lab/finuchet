@@ -39,7 +39,7 @@
     try {
       const doneL = LESSONS.filter((l) => lessonState(l) === "done").length, steps = KT.filter((t) => stepDone(t.n)).length, nx = krNext();
       const krLeft = daysLeft(), exFirst = (krLeft != null && krLeft < 0) || (!S.examDate && S.exDate);
-      if (exFirst) { const en = exNext(); localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: exReadiness(), stat: `экзамен: шагов ${XT.filter((t) => exStepDone(t.n)).length} из ${XN} · уроков ${doneL} из ${LESSONS.length}`, next: en ? en.title : "", exam: S.exDate || "", at: Date.now() })); }
+      if (exFirst) { const en = exNext(); localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: exReadiness(), stat: `экзамен: шагов ${exAllSteps()} из ${XN + KN} · уроков ${doneL} из ${LESSONS.length}`, next: en ? en.title : "", exam: S.exDate || "", at: Date.now() })); }
       else localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: krReadiness(), stat: `контрольная: шагов ${steps} из ${KN} · уроков ${doneL} из ${LESSONS.length}`, next: nx ? nx.title : "", exam: S.examDate || "", at: Date.now() }));
     } catch (e) {}
   }
@@ -629,11 +629,11 @@
   const partOf = (m) => (m && m.part === "mgmt" ? "mgmt" : "fin");
   const theoryParts = (big) => {
     const fin = MODS.filter((m) => partOf(m) === "fin"), mg = MODS.filter((m) => partOf(m) === "mgmt"), H = big ? "h-lg" : "h-md";
-    return `<div class="sechead part-head"><div><span class="tag">Темы 1–4 курса · к контрольной</span><h2 class="${H}" style="margin-top:6px">Финансовый учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Объекты учёта, двойная запись, операции, отчётность и её анализ. На этом строится и управленческий учёт.</p></div><a class="pill" href="#/k">Подготовка к контрольной</a></div><div class="mod-grid">${fin.map(modCard).join("")}</div>
-    <div class="sechead part-head"><div><span class="tag lime">Темы 5–7 курса · к экзамену</span><h2 class="${H}" style="margin-top:6px">Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Затраты и калькулирование себестоимости, CVP-анализ и операционные решения, бюджетирование и анализ отклонений. Экзамен — по этой части; в уроках есть ссылки на нужные темы финансового учёта.</p></div><a class="pill" href="#/e">Подготовка к экзамену</a></div><div class="mod-grid">${mg.map(modCard).join("") || '<div class="empty">Модули готовятся.</div>'}</div>`;
+    return `<div class="sechead part-head"><div><span class="tag">Темы 1–4 курса · к контрольной и экзамену</span><h2 class="${H}" style="margin-top:6px">Финансовый учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Объекты учёта, двойная запись, операции, отчётность и её анализ. Задания по этой части будут и на экзамене, а управленческий учёт на ней строится.</p></div><a class="pill" href="#/k">Подготовка к контрольной</a></div><div class="mod-grid">${fin.map(modCard).join("")}</div>
+    <div class="sechead part-head"><div><span class="tag lime">Темы 5–7 курса · к экзамену</span><h2 class="${H}" style="margin-top:6px">Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Затраты и калькулирование себестоимости, CVP-анализ и операционные решения, бюджетирование и анализ отклонений. На экзамене вместе с финансовым учётом; в уроках есть ссылки на нужные темы финансового учёта.</p></div><a class="pill" href="#/e">Подготовка к экзамену</a></div><div class="mod-grid">${mg.map(modCard).join("") || '<div class="empty">Модули готовятся.</div>'}</div>`;
   };
   function viewTheory() {
-    return `${crumbs([["", "Главная"], ["", "Теория"]])}<div class="pagehead"><div><h1 class="h-xl">Теория</h1><p class="muted" style="margin-top:10px;max-width:62ch">Два раздела: финансовый учёт (контрольная) и управленческий учёт (экзамен). Каждый урок идёт по схеме: порция теории с примерами, затем сразу мини-задания. Правильные ответы двигают прогресс, неверные попадают в работу над ошибками.</p></div></div>${theoryParts(true)}`;
+    return `${crumbs([["", "Главная"], ["", "Теория"]])}<div class="pagehead"><div><h1 class="h-xl">Теория</h1><p class="muted" style="margin-top:10px;max-width:62ch">Два раздела: финансовый учёт (контрольная и экзамен) и управленческий учёт (экзамен). Каждый урок идёт по схеме: порция теории с примерами, затем сразу мини-задания. Правильные ответы двигают прогресс, неверные попадают в работу над ошибками.</p></div></div>${theoryParts(true)}`;
   }
   function viewModule(id) {
     const m = MODS.find((x) => x.id === id); if (!m) return notFound();
@@ -1361,9 +1361,10 @@
   function viewCheat(mid) {
     if (mid === "ex") {
       const mg = MODS.filter((m) => partOf(m) === "mgmt" && (m.cheatsheet || []).length);
-      return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Шпаргалка"]])}<div class="pagehead"><div><h1 class="h-xl">Шпаргалка к экзамену</h1><p class="muted" style="margin-top:10px">Формулы и правила управленческого учёта: пробежать за час до экзамена.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-act="print">${ICON.print}Распечатать</button></div></div>
+      return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Шпаргалка"]])}<div class="pagehead"><div><h1 class="h-xl">Шпаргалка к экзамену</h1><p class="muted" style="margin-top:10px">На экзамене обе части курса: сначала формулы управленческого учёта, ниже главное по финансовому. Пробежать за час до экзамена.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-act="print">${ICON.print}Распечатать</button></div></div>
       <div class="chips no-print" style="margin-bottom:18px"><a class="chip" href="#/cheat">Главное к контрольной</a><a class="chip on" href="#/cheat/ex">Главное к экзамену</a>${mg.map((m) => `<a class="chip" href="#/cheat/${m.id}">${esc(SHORT[m.id] || m.title)}</a>`).join("")}</div>
-      ${mg.map((m) => `<div class="sechead"><h2 class="h-md">${esc(m.title)}</h2></div><div class="cheat-grid">${m.cheatsheet.map((c) => `<div class="cheat"><h3>${md(c.title)}</h3><ul>${c.items.map((i) => `<li>${md(i)}</li>`).join("")}</ul></div>`).join("")}</div>`).join("") || '<div class="empty">Шпаргалка появится вместе с модулями.</div>'}`;
+      ${mg.map((m) => `<div class="sechead"><h2 class="h-md">${esc(m.title)}</h2></div><div class="cheat-grid">${m.cheatsheet.map((c) => `<div class="cheat"><h3>${md(c.title)}</h3><ul>${c.items.map((i) => `<li>${md(i)}</li>`).join("")}</ul></div>`).join("")}</div>`).join("") || '<div class="empty">Шпаргалка появится вместе с модулями.</div>'}
+      <div class="sechead"><h2 class="h-md">Финансовый учёт: главное</h2><a class="pill sm no-print" href="#/cheat">Шпаргалка к контрольной</a></div><div class="cheat-grid">${EXAM_CHEAT.map((c) => `<div class="cheat"><h3>${md(c.title)}</h3><ul>${c.items.map((i) => `<li>${md(i)}</li>`).join("")}</ul></div>`).join("")}</div>`;
     }
     const list = mid ? MODS.filter((m) => m.id === mid) : MODS;
     return `${crumbs([["", "Главная"], ["schemes", "Схемы"], ["", "Шпаргалка"]])}<div class="pagehead"><div><h1 class="h-xl">Шпаргалка</h1><p class="muted" style="margin-top:10px">Всё, что нужно повторить за час до контрольной.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="pill" href="#/schemes">Схемы</a><button class="pill" data-act="print">${ICON.print}Распечатать</button></div></div>
@@ -1816,7 +1817,7 @@
   function aiPrompt() {
     const c = aiContext(), q = AI.q.trim(), L = [];
     const mg = c.mgmt || /^(e|ecourse|etasks|emock)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
-    L.push(mg ? "Я готовлюсь к экзамену по управленческому учёту (курс «Финансовый и управленческий учёт»: классификация затрат, калькулирование AC/DC/ABC, CVP-анализ и операционные решения, бюджетирование и анализ отклонений). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
+    L.push(mg ? "Я готовлюсь к экзамену по курсу «Финансовый и управленческий учёт». На экзамене обе части: финансовый учёт (РСБУ, баланс, ОФР, ОДДС, анализ отчётности) и управленческий (классификация затрат, калькулирование AC/DC/ABC, CVP-анализ и операционные решения, бюджетирование и анализ отклонений). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
       : "Я готовлюсь к контрольной по финансовому и управленческому учёту (бухучёт по РСБУ; отчёты: баланс, ОФР, ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
     L.push(`Где я сейчас: ${c.topic}${AI.sec ? `, раздел «${AI.sec}»` : ""}.`);
     if (AI.sel) L.push(`Фрагмент из материалов:\n«${cut(AI.sel, 900)}»`);
@@ -1873,5 +1874,5 @@
   });
   aiSync(); aiOn = true;
 
-  window.__fu = { OPENQ, EPH, sync, acc: () => accCode, S: () => S, LESSONS, QREG, BK, SCHEMES, VZ, LESSON_EXAM, aiPrompt };
+  window.__fu = { exmTasks, exPicks, EX_PLAN, OPENQ, EPH, sync, acc: () => accCode, S: () => S, LESSONS, QREG, BK, SCHEMES, VZ, LESSON_EXAM, aiPrompt };
 })();

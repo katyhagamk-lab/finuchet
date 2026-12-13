@@ -1284,3 +1284,11 @@ td .rt-ul{gap:3px}
 .ex-honest{margin:4px 0 16px;max-width:900px}
 @media (max-width:860px){.track-cards{grid-template-columns:1fr}.track-card{min-height:0}}
 @media (max-width:520px){.track-card .tc-stats .dots{font-size:30px}.track-card{padding:22px}}
+/* Как устроен вариант экзамена */
+.ex-plan{display:flex;flex-direction:column;padding:8px 22px;margin-bottom:8px}
+.ex-plan-row{display:grid;grid-template-columns:76px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.ex-plan-row:last-child{border-bottom:0}
+.ex-plan-row>b{font-size:22px;font-weight:500}
+.ex-plan-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ex-plan-row small{font-size:13.5px;color:var(--ink-2)}
+@media (max-width:640px){.ex-plan{padding:6px 14px}.ex-plan-row{grid-template-columns:52px 1fr auto;gap:10px}.ex-plan-row>b{font-size:18px}}
