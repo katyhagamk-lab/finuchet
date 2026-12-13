@@ -1,8 +1,8 @@
 (function () {
   "use strict";
   const MODS = (window.CONTENT && window.CONTENT.modules) || [], EX = window.EXAM, G = window.GEN, TASKS = EX.tasks;
-  const COLORS = { m1: "#3FB568", m2: "#6E9BE8", m3: "#F4902F", m4: "#F0558C", m5: "#B23FA3", m6: "#EC7558", m7: "#8EBB2C", m8: "#6FA7B8" };
-  const SHORT = { m1: "Основы", m2: "Объекты и отчёты", m3: "Техника учёта", m4: "Операционка", m5: "ОС и НМА", m6: "Вложения и займы", m7: "Результат", m8: "Анализ" };
+  const COLORS = { m1: "#3FB568", m2: "#6E9BE8", m3: "#F4902F", m4: "#F0558C", m5: "#B23FA3", m6: "#EC7558", m7: "#8EBB2C", m8: "#6FA7B8", m9: "#B23FA3", m10: "#6E9BE8", m11: "#F4802B", m12: "#2C9F57" };
+  const SHORT = { m1: "Основы", m2: "Объекты и отчёты", m3: "Техника учёта", m4: "Операционка", m5: "ОС и НМА", m6: "Вложения и займы", m7: "Результат", m8: "Анализ", m9: "Затраты", m10: "Калькулирование", m11: "CVP и решения", m12: "Бюджеты" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const app = $("#app");
   const ICON = {
@@ -23,7 +23,7 @@
 
   /* ---------- Хранилище ---------- */
   const KEY = "finuchet-platform-v1";
-  const DEF = () => ({ v: 1, quiz: {}, manual: {}, practice: {}, notes: {}, cards: {}, train: {}, forms: {}, formsDone: {}, examDate: "", mock: { active: null, history: [] }, days: {}, seen: {} });
+  const DEF = () => ({ v: 1, quiz: {}, manual: {}, practice: {}, notes: {}, cards: {}, train: {}, forms: {}, formsDone: {}, examDate: "", exDate: "", mock: { active: null, history: [] }, days: {}, seen: {} });
   let S = DEF(), memoryOnly = false;
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(DEF(), JSON.parse(raw)); } catch (e) { memoryOnly = true; }
   if (!S.examDate && window.DAYPLAN) S.examDate = window.DAYPLAN.exam;
@@ -38,7 +38,9 @@
   function hubSum() {
     try {
       const doneL = LESSONS.filter((l) => lessonState(l) === "done").length, steps = KT.filter((t) => stepDone(t.n)).length, nx = krNext();
-      localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: krReadiness(), stat: `шагов курса ${steps} из ${KN} · уроков ${doneL} из ${LESSONS.length}`, next: nx ? nx.title : "", exam: S.examDate || "", at: Date.now() }));
+      const krLeft = daysLeft(), exFirst = (krLeft != null && krLeft < 0) || (!S.examDate && S.exDate);
+      if (exFirst) { const en = exNext(); localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: exReadiness(), stat: `экзамен: шагов ${XT.filter((t) => exStepDone(t.n)).length} из ${XN} · уроков ${doneL} из ${LESSONS.length}`, next: en ? en.title : "", exam: S.exDate || "", at: Date.now() })); }
+      else localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: krReadiness(), stat: `контрольная: шагов ${steps} из ${KN} · уроков ${doneL} из ${LESSONS.length}`, next: nx ? nx.title : "", exam: S.examDate || "", at: Date.now() }));
     } catch (e) {}
   }
   const save = () => { saveLocal(); queuePush(); };
@@ -77,6 +79,8 @@
     const hist = [...((b.mock || {}).history || []), ...((a.mock || {}).history || [])], seen = new Set();
     o.mock = { active: (a.mock || {}).active || (b.mock || {}).active || null, history: hist.filter((r) => { const k = r.ts + ":" + r.mode + ":" + (r.v || ""); if (seen.has(k)) return false; seen.add(k); return true; }).sort((x, y) => x.ts - y.ts) };
     { const ka = a.krs || {}, kb = b.krs || {}; o.krs = {}; new Set([...Object.keys(ka), ...Object.keys(kb)]).forEach((k) => { const x = ka[k] || {}, y = kb[k] || {}; o.krs[k] = (x.total || 0) >= (y.total || 0) ? Object.assign({}, x, { best: Math.max(x.best || 0, y.best || 0) }) : Object.assign({}, y, { best: Math.max(x.best || 0, y.best || 0) }); }); const ha = ((a.krmock || {}).history || []), hb = ((b.krmock || {}).history || []), sk = new Set(); o.krmock = { active: (a.krmock || {}).active || (b.krmock || {}).active || null, history: [...hb, ...ha].filter((r) => { const k = r.ts + ":" + r.kind; if (sk.has(k)) return false; sk.add(k); return true; }).sort((x, y) => x.ts - y.ts) }; }
+    { const ka = a.exs || {}, kb = b.exs || {}; o.exs = {}; new Set([...Object.keys(ka), ...Object.keys(kb)]).forEach((k) => { const x = ka[k] || {}, y = kb[k] || {}; o.exs[k] = (x.total || 0) >= (y.total || 0) ? Object.assign({}, x, { best: Math.max(x.best || 0, y.best || 0) }) : Object.assign({}, y, { best: Math.max(x.best || 0, y.best || 0) }); }); const ha = ((a.exmock || {}).history || []), hb = ((b.exmock || {}).history || []), sk = new Set(); o.exmock = { active: (a.exmock || {}).active || (b.exmock || {}).active || null, history: [...hb, ...ha].filter((r) => { const k = r.ts + ":" + r.kind; if (sk.has(k)) return false; sk.add(k); return true; }).sort((x, y) => x.ts - y.ts) }; }
+    { const ea = a.exDateAt || 0, eb = b.exDateAt || 0; o.exDate = (eb > ea ? b.exDate || a.exDate : a.exDate || b.exDate) || ""; o.exDateAt = Math.max(ea, eb); }
     { const ea = a.examDateAt || 0, eb = b.examDateAt || 0; o.examDate = (eb > ea ? b.examDate || a.examDate : a.examDate || b.examDate) || ""; o.examDateAt = Math.max(ea, eb); } o.planMode = a.planMode || b.planMode;
     return o;
   }
@@ -291,6 +295,7 @@
   }
   function record(qid, ok) {
     if (EPH[qid] && EPH[qid].krN) { krRecord(qid, ok); return; }
+    if (EPH[qid] && EPH[qid].exN) { exRecord(qid, ok); return; }
     if (EPH[qid]) { const id = EPH[qid].trainId; if (id) { const t = (S.train[id] = S.train[id] || { ok: 0, total: 0 }); if (!EPH[qid].counted) { t.total++; if (ok) t.ok++; EPH[qid].counted = true; } save(); paintTrainStat(id); } return; }
     const prev = S.quiz[qid];
     S.quiz[qid] = { ok, first: prev ? prev.first : ok, tries: (prev ? prev.tries : 0) + 1, t: Date.now() };
@@ -319,7 +324,7 @@
   const unlockPhoto = () => { const a = $("#photo-note"), b = $("#photo-lock"); if (a) a.hidden = false; if (b) b.remove(); };
   function openFeedback(item, r) {
     const chips = r.hits.map((h) => `<span class="kw ${h.ok ? "ok" : "miss"}">${h.ok ? "✓" : "✗"} ${esc(h.l)}</span>`).join("");
-    return `<div class="fb ${r.ok ? "ok" : "bad"}"><b>${r.ok ? "Засчитано" : "Пока не засчитано"}</b>Названо ключевых идей: ${r.found} из ${r.total}, для зачёта нужно ${r.need}.<div class="kw-list">${chips}</div><div class="model"><b>Образцовый ответ</b>${md(item.model)}</div></div><div class="qz-actions"><button class="pill ghost" data-act="${r.ok ? "redo" : "retry"}">${r.ok ? "Решить заново" : "Дополнить ответ"}</button></div>`;
+    return `<div class="fb ${r.ok ? "ok" : "bad"}"><b>${r.ok ? "Засчитано" : "Пока не засчитано"}</b>${(r.bad || []).length ? `<span style="display:block;margin-bottom:6px">Вывод противоречит расчёту: ${r.bad.map(esc).join("; ")}.</span>` : ""}Названо ключевых идей: ${r.found} из ${r.total}, для зачёта нужно ${r.need}.<div class="kw-list">${chips}</div><div class="model"><b>Образцовый ответ</b>${md(item.model)}</div></div><div class="qz-actions"><button class="pill ghost" data-act="${r.ok ? "redo" : "retry"}">${r.ok ? "Решить заново" : "Дополнить ответ"}</button></div>`;
   }
   function checkField(f, input) { const v = parseNum(input.value); const tol = f.tol || 0; return !isNaN(v) && Math.abs(v - f.answer) <= tol + 1e-9; }
   function doCheck(el) {
@@ -328,6 +333,8 @@
       const inp = $(".num", el), v = parseNum(inp.value);
       if (isNaN(v)) { inp.focus(); $(".fb-slot", el).innerHTML = `<div class="fb hint">Введи число. Можно с пробелами и запятой.</div>`; return; }
       const ok = Math.abs(v - item.answer) <= (item.tol || 0) + 1e-9;
+      /* Модуль верный, знак нет: ошибкой не считаем, просим проверить знак (отклонения, рост или снижение прибыли) */
+      if (!ok && item.answer !== 0 && v !== 0 && Math.sign(v) !== Math.sign(item.answer) && Math.abs(Math.abs(v) - Math.abs(item.answer)) <= (item.tol || 0) + 1e-9) { inp.focus(); $(".fb-slot", el).innerHTML = `<div class="fb hint">Число верное, а знак нет. Проверь по условию, что означает «+» и «−»: рост или снижение, перерасход или экономия.</div>`; return; }
       inp.classList.toggle("right", ok); inp.classList.toggle("wrong", !ok);
       record(qid, ok);
       if (ok) { inp.disabled = true; $$(".qz-actions .pill", el).forEach((b) => b.remove()); }
@@ -344,7 +351,7 @@
     } else if (item.type === "open") {
       const ta = $(".open-in", el), v = ta.value.trim(), slot = $(".fb-slot", el);
       if (v.length < 2) { slot.innerHTML = `<div class="fb hint">Напиши ответ хотя бы парой слов.</div>`; ta.focus(); return; }
-      const r = window.GRADE.grade(v, item.kw, item.need);
+      const r = window.GRADE.grade(v, item.kw, item.need, item.bad);
       S.openAns = S.openAns || {}; S.openAns[qid] = v;
       record(qid, r.ok);
       slot.innerHTML = openFeedback(item, r);
@@ -415,10 +422,12 @@
   window.addEventListener("resize", qtipHide);
 
   /* ---------- Каркас ---------- */
-  const NAV = [["", "Главная", "Главная"], ["course", "Курс", "Курс"], ["theory", "Теория", "Теория"], ["leak", "Слитые задания", "Слитые"], ["sim", "Тренажёр", "Тренажёр"], ["mock2", "Пробник", "Пробник"]];
-  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", course: "course", plan: "course", leak: "leak", kr: "course", exam: "leak", sim: "sim", train: "sim", bank: "sim", mistakes: "sim", mock2: "mock2", mock: "mock2", reports: "sim" }[r] ?? "");
+  const NAV = [["", "Главная", "Главная"], ["k", "Контрольная", "Контрольная"], ["e", "Экзамен", "Экзамен"], ["theory", "Теория", "Теория"]];
+  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", k: "k", course: "k", plan: "k", leak: "k", kr: "k", exam: "k", sim: "k", train: "k", bank: "k", mock2: "k", mock: "k", reports: "k", variants: "k", v: "k", notes: "k", mu: "k", e: "e", ecourse: "e", etasks: "e", et: "e", esim: "e", emock: "e" }[r] ?? "");
   function shell(route, html) {
-    const key = navKey(route);
+    const sub = location.hash.replace(/^#\/?/, "").split("/")[1] || "";
+    /* Шпаргалка к экзамену подсвечивает «Экзамен» */
+    const key = route === "cheat" && sub === "ex" ? "e" : navKey(route);
     app.innerHTML = `<div class="shell"><header class="top"><a class="hub-btn" href="${HUB_URL}" aria-label="Все предметы" title="Все предметы">${ICON.hub}<span>Все предметы</span></a><a class="brand" href="#/"><i></i>Финучёт</a><nav class="seg" aria-label="Разделы">${NAV.map(([k, t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav><button class="round" data-act="search" aria-label="Поиск">${ICON.search}</button><a class="round acc-btn ${route === "account" ? "on" : ""}" href="#/account" aria-label="${cloudOn() ? "Аккаунт" : "Где хранится прогресс"}" title="${cloudOn() ? "Аккаунт" : "Прогресс сохраняется в этом браузере"}">${ICON.user}<i id="acc-dot" class="acc-dot ${accCode && cloudOn() ? sync.state : "off"}"></i></a><button class="round" data-act="settings" aria-label="Настройки">${ICON.gear}</button></header>${topWarns()}<main id="view">${html}</main></div><nav class="bottombar" aria-label="Разделы">${NAV.map(([k, , t]) => `<a href="#/${k}" class="${k === key ? "on" : ""}">${t}</a>`).join("")}</nav>`;
   }
   const crumbs = (items) => `<nav class="crumbs">${items.map(([h, t], i) => (h ? `<a href="#/${h}">${esc(t)}</a>` : `<b style="font-weight:450;color:var(--ink)">${esc(t)}</b>`) + (i < items.length - 1 ? "<span>/</span>" : "")).join("")}</nav>`;
@@ -612,18 +621,24 @@
   const toolCard = (route, title, desc, color, tag) => `<a class="tr" href="#/${route}"><div style="display:flex;justify-content:space-between;align-items:flex-start">${tag ? `<span class="tag lime">${esc(tag)}</span>` : "<span></span>"}<div class="blob sm" style="--c:${color}"></div></div><h3 style="margin-top:6px">${esc(title)}</h3><p>${esc(desc)}</p></a>`;
   function examTiles(current) { return TASKS.map((t) => { const st = S.quiz[`exam.${t.n}`]; return `<a class="tile ${st ? (st.ok ? "ok" : "bad") : ""}" href="#/exam/${t.n}" title="${esc(t.topic)}" data-tile="${t.n}"${current === t.n ? ' style="box-shadow:0 0 0 2px var(--ink)"' : ""}>${t.n}</a>`; }).join(""); }
   function modCard(m) {
-    const pct = modProgress(m), ls = m.lessons || [], ex = ls.some((l) => (l.examTasks || []).length);
-    return `<a class="mod" href="#/m/${m.id}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(m.title)}</h3><div class="blob sm" style="--c:${COLORS[m.id]}"></div></div>${ex ? "" : `<span class="tag" style="align-self:flex-start">На контрольной не встретилось</span>`}<div class="mini-bars">${ls.map((l) => { const st = lessonState(l); return `<i class="${st === "done" ? "done" : st === "part" ? "part" : ""}" title="${esc(l.title)}"></i>`; }).join("")}</div><div class="row"><span class="dots">${pct}<small>%</small></span><span class="small muted">${ls.length} ${plural(ls.length, "урок", "урока", "уроков")}</span></div></a>`;
+    const pct = modProgress(m), ls = m.lessons || [], ex = partOf(m) === "mgmt" || ls.some((l) => (l.examTasks || []).length || KT.some((t) => t.lessons.includes(l.id)));
+    return `<a class="mod" href="#/m/${m.id}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(m.title)}</h3><div class="blob sm" style="--c:${COLORS[m.id]}"></div></div>${partOf(m) === "mgmt" ? `<span class="tag lime" style="align-self:flex-start">К экзамену</span>` : ex ? "" : `<span class="tag" style="align-self:flex-start">На контрольной не встретилось</span>`}<div class="mini-bars">${ls.map((l) => { const st = lessonState(l); return `<i class="${st === "done" ? "done" : st === "part" ? "part" : ""}" title="${esc(l.title)}"></i>`; }).join("")}</div><div class="row"><span class="dots">${pct}<small>%</small></span><span class="small muted">${ls.length} ${plural(ls.length, "урок", "урока", "уроков")}</span></div></a>`;
   }
 
   /* ---------- Теория ---------- */
+  const partOf = (m) => (m && m.part === "mgmt" ? "mgmt" : "fin");
+  const theoryParts = (big) => {
+    const fin = MODS.filter((m) => partOf(m) === "fin"), mg = MODS.filter((m) => partOf(m) === "mgmt"), H = big ? "h-lg" : "h-md";
+    return `<div class="sechead part-head"><div><span class="tag">Темы 1–4 курса · к контрольной</span><h2 class="${H}" style="margin-top:6px">Финансовый учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Объекты учёта, двойная запись, операции, отчётность и её анализ. На этом строится и управленческий учёт.</p></div><a class="pill" href="#/k">Подготовка к контрольной</a></div><div class="mod-grid">${fin.map(modCard).join("")}</div>
+    <div class="sechead part-head"><div><span class="tag lime">Темы 5–7 курса · к экзамену</span><h2 class="${H}" style="margin-top:6px">Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Затраты и калькулирование себестоимости, CVP-анализ и операционные решения, бюджетирование и анализ отклонений. Экзамен — по этой части; в уроках есть ссылки на нужные темы финансового учёта.</p></div><a class="pill" href="#/e">Подготовка к экзамену</a></div><div class="mod-grid">${mg.map(modCard).join("") || '<div class="empty">Модули готовятся.</div>'}</div>`;
+  };
   function viewTheory() {
-    return `${crumbs([["", "Главная"], ["", "Теория"]])}<div class="pagehead"><div><h1 class="h-xl">Теория</h1><p class="muted" style="margin-top:10px;max-width:60ch">Каждый урок идёт по схеме: порция теории с примерами, затем сразу мини-задания. Правильные ответы двигают прогресс, неверные попадают в работу над ошибками.</p></div></div><div class="mod-grid">${MODS.map(modCard).join("") || '<div class="empty">Модули ещё готовятся.</div>'}</div>`;
+    return `${crumbs([["", "Главная"], ["", "Теория"]])}<div class="pagehead"><div><h1 class="h-xl">Теория</h1><p class="muted" style="margin-top:10px;max-width:62ch">Два раздела: финансовый учёт (контрольная) и управленческий учёт (экзамен). Каждый урок идёт по схеме: порция теории с примерами, затем сразу мини-задания. Правильные ответы двигают прогресс, неверные попадают в работу над ошибками.</p></div></div>${theoryParts(true)}`;
   }
   function viewModule(id) {
     const m = MODS.find((x) => x.id === id); if (!m) return notFound();
     const ls = m.lessons || [], ps = m.practice || [], cards = (m.flashcards || []).length;
-    return `${crumbs([["", "Главная"], ["theory", "Теория"], ["", m.title]])}
+    return `${crumbs([["", "Главная"], ["theory", partOf(m) === "mgmt" ? "Управленческий учёт" : "Финансовый учёт"], ["", m.title]])}
     <div class="pagehead"><div><h1 class="h-lg" style="font-size:clamp(32px,4vw,50px)">${esc(m.title)}</h1><p class="muted" style="margin-top:8px;max-width:64ch">${esc(m.subtitle || "")}</p>${(m.sources || []).length ? `<p class="tiny faint" style="margin-top:10px;max-width:64ch">По материалам: ${m.sources.map((s) => esc(s.label || s.file)).join(", ")}</p>` : ""}</div><div class="blob" style="--c:${COLORS[m.id]};width:88px;height:88px"></div></div>
     <div class="sechead" style="margin-top:0"><h2 class="h-md">Уроки</h2><span class="dots" style="font-size:30px">${modProgress(m)}<span style="font-family:var(--sans);font-size:15px;font-weight:400;margin-left:3px">%</span></span></div>
     <div class="lesson-list">${ls.map((l, i) => lessonRow(l, i)).join("")}</div>
@@ -632,7 +647,7 @@
   }
   function lessonRow(l, i) {
     const st = lessonState(l), ids = lessonQids(l), ok = ids.filter(isOk).length;
-    return `<a class="lrow" href="#/l/${l.id}"><span class="st ${st === "done" ? "done" : st === "part" ? "part" : ""}">${st === "done" ? ICON.check : i + 1}</span><div><h4>${esc(l.title)}</h4><p>${esc(l.summary || "")}</p></div><div class="meta">${(l.examTasks || []).length ? `<span class="tag lime">Задани${l.examTasks.length > 1 ? "я" : "е"} ${l.examTasks.join(", ")}</span>` : ""}<span class="tag">${l.minutes || 10} мин</span>${ids.length ? `<span class="tag">${ok}/${ids.length}</span>` : ""}</div></a>`;
+    return `<a class="lrow" href="#/l/${l.id}"><span class="st ${st === "done" ? "done" : st === "part" ? "part" : ""}">${st === "done" ? ICON.check : i + 1}</span><div><h4>${esc(l.title)}</h4><p>${esc(l.summary || "")}</p></div><div class="meta">${(() => { const ns = partOf(l.mod) === "mgmt" ? exTasksFor(l.id) : (l.examTasks || []); return ns.length ? `<span class="tag lime">${partOf(l.mod) === "mgmt" ? "Экзамен: " : ""}задани${ns.length > 1 ? "я" : "е"} ${ns.join(", ")}</span>` : ""; })()}<span class="tag">${l.minutes || 10} мин</span>${ids.length ? `<span class="tag">${ok}/${ids.length}</span>` : ""}</div></a>`;
   }
   function practiceRow(p) {
     const done = S.practice[p.id];
@@ -646,31 +661,32 @@
     const caseEx = false, wide = !!RP_LESSONS[l.id] || caseEx;
     /* Задания контрольной по теме урока. Если урок последний в теории к заданию, задание стоит прямо здесь.
        Если нет, карточка: решить задание сейчас или идти к следующему уроку этого же задания. */
-    const krHere = KT.filter((t) => t.lessons.includes(l.id));
+    const TR = partOf(m) === "mgmt" ? TRK_EX : TRK_KR;
+    const krHere = TR.tasks.filter((t) => (t.lessons || []).includes(l.id));
     const krNow = krHere.filter((t) => t.lessons[t.lessons.length - 1] === l.id), krLater = krHere.filter((t) => !krNow.includes(t));
-    const krNextL = (t) => { const ls = lessonsOf(t.n), rest = ls.slice(ls.indexOf(l) + 1); return rest.find((x) => lessonState(x) !== "done") || null; };
+    const krNextL = (t) => { const ls = TR.lessonsOf(t.n), rest = ls.slice(ls.indexOf(l) + 1); return rest.find((x) => lessonState(x) !== "done") || null; };
     const krLaterCard = (t) => {
-      const ls = lessonsOf(t.n), pos = ls.indexOf(l), nx = krNextL(t);
-      return `<div class="kr-later"><div class="kr-later-h"><span class="tag ${leakDone(t.n) ? "ok" : "lime"}">Задание ${t.n}${leakDone(t.n) ? " решено" : ""}</span><h3 class="h-sm">${esc(t.topic)}</h3></div>
+      const ls = TR.lessonsOf(t.n), pos = ls.indexOf(l), nx = krNextL(t);
+      return `<div class="kr-later"><div class="kr-later-h"><span class="tag ${TR.done(t.n) ? "ok" : "lime"}">Задание ${t.n}${TR.done(t.n) ? " решено" : ""}</span><h3 class="h-sm">${esc(t.topic)}</h3></div>
         <p class="small muted">Это урок ${pos + 1} из ${ls.length} в теории к заданию. Решить его можно уже сейчас, а если не выйдет, разбор подскажет, какой урок нужен.</p>
         <div class="kr-ls">${ls.map((x) => `<a href="#/l/${x.id}" class="${x === l ? "cur " : ""}${lessonState(x)}">${esc(x.title)}</a>`).join("")}</div>
-        <div class="qz-actions"><a class="pill ink" href="#/kr/${t.n}">Решить задание ${t.n}</a>${nx ? `<a class="pill" href="#/l/${nx.id}">Следующий урок к заданию ${t.n}</a>` : ""}</div></div>`;
+        <div class="qz-actions"><a class="pill ink" href="${TR.href(t.n)}">Решить задание ${t.n}</a>${nx ? `<a class="pill" href="#/l/${nx.id}">Следующий урок к заданию ${t.n}</a>` : ""}</div></div>`;
     };
-    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>Задания с контрольной по этой теме</h2>${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на контрольной: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => krInline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
+    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>${TR.secTitle}</h2>${TR.key === "ex" ? `<p class="tiny muted" style="margin:-10px 0 12px">Не слитые задания: составлены по материалам курса в формате экзамена.</p>` : ""}${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на ${TR.onWhat}: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => TR.inline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
     /* Главная кнопка внизу ведёт по шагу курса: следующий урок к этому же заданию, потом само задание, потом тренажёр */
-    const krFocus = krHere.find((t) => !stepDone(t.n)) || null;
+    const krFocus = krHere.find((t) => !TR.step(t.n)) || null;
     const stepBtns = (() => {
       if (!krFocus) return "";
       const n = krFocus.n, nx = krNextL(krFocus), here = krNow.includes(krFocus);
       const main = nx ? `<a class="pill ink" href="#/l/${nx.id}" title="${esc(nx.title)}">Дальше: теория к заданию ${n}</a>`
-        : !leakDone(n) ? (here ? `<a class="pill ink" href="#/l/${l.id}" data-scroll="sec-exam">Решить задание ${n}</a>` : `<a class="pill ink" href="#/kr/${n}">Решить задание ${n}</a>`)
-        : `<a class="pill ink" href="#/sim/${n}">Дальше: похожие на задание ${n}</a>`;
-      return `${main}<a class="pill" href="#/course">Вернуться в курс</a>`;
+        : !TR.done(n) ? (here ? `<a class="pill ink" href="#/l/${l.id}" data-scroll="sec-exam">Решить задание ${n}</a>` : `<a class="pill ink" href="${TR.href(n)}">Решить задание ${n}</a>`)
+        : `<a class="pill ink" href="${TR.sim(n)}">Дальше: похожие на задание ${n}</a>`;
+      return `${main}<a class="pill" href="${TR.course}">Вернуться в курс</a>`;
     })();
-    return `${crumbs([["", "Главная"], ["theory", "Теория"], [`m/${m.id}`, SHORT[m.id] || m.title], ["", l.title]])}
-    <div class="reader${wide ? " has-rp" : ""}" data-lesson="${l.id}"><article class="r-main"><header style="margin-bottom:30px"><h1 class="h-lg" style="font-size:clamp(31px,3.8vw,46px)">${esc(l.title)}</h1><p class="muted" style="margin-top:10px;max-width:62ch">${esc(l.summary || "")}</p><div class="chips" style="margin-top:12px;align-items:center"><span class="tag">${l.minutes || 10} мин</span>${examLinks}</div><p class="src-line">Источник: ${esc(l.src || "")}</p></header>${schemesFor("lesson", l.id).length ? `<div style="margin-bottom:36px">${schemeStrip(schemesFor("lesson", l.id))}</div>` : ""}${secs}${wide ? `</article><div class="r-rp">${rpMini(l.id)}${caseEx ? examSec : ""}</div><article class="r-rest">` : ""}${openFor(l.id).length ? `<div class="section" id="sec-open"><h2>Ответь своими словами</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Напиши ответ, как на устном опросе. Проверка ищет в нём ключевые идеи и показывает, что упущено.</p><div class="check" style="margin-top:0">${openFor(l.id).map((o) => quizHTML(`open.${o.id}`, QREG[`open.${o.id}`].item)).join("")}</div></div>` : ""}${caseEx ? "" : examSec}
-      <div class="glass" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-radius:28px"><button class="pill ghost" data-act="manual" data-id="${l.id}">${S.manual[l.id] ? "Снять отметку «изучено»" : "Отметить как изученный"}</button><div style="display:flex;gap:8px;flex-wrap:wrap">${prev ? `<a class="pill${stepBtns ? " ghost" : ""}" href="#/l/${prev.id}">Назад</a>` : ""}${stepBtns ? `${nxt && !(krFocus && krNextL(krFocus) === nxt) ? `<a class="pill ghost" href="#/l/${nxt.id}" title="${esc(nxt.title)}">Следующий урок модуля</a>` : ""}${stepBtns}` : (() => { const c = dpFor(`l/${l.id}`), pn = c && dpAfter(c); return pn ? `${nxt ? `<a class="pill" href="#/l/${nxt.id}">Следующий урок</a>` : ""}<a class="pill ink" href="#/${pn.link}" title="${esc(pn.title)}">Дальше по плану</a>` : nxt ? `<a class="pill ink" href="#/l/${nxt.id}">Следующий урок</a>` : `<a class="pill ink" href="#/course">К курсу подготовки</a>`; })()}</div></div></article>
-    <div class="toc-col"><aside class="toc"><h4>В этом уроке</h4>${l.sections.map((s, si) => `<a href="#/l/${l.id}" data-scroll="sec-${si}" data-toc="${si}" class="${secState(l, si)}"><i></i><span>${esc(s.title)}</span></a>`).join("")}${openFor(l.id).length ? `<a href="#/l/${l.id}" data-scroll="sec-open" class="${openFor(l.id).every((o) => isOk(`open.${o.id}`)) ? "done" : ""}"><i></i><span>Ответь своими словами</span></a>` : ""}${RP_LESSONS[l.id] ? `<a href="#/l/${l.id}" data-scroll="sec-rp" class="${(() => { const c = rpMiniCount(l.id); return c.ok === c.total ? "done" : ""; })()}"><i></i><span>Строки в отчётах</span></a>` : ""}${krHere.length ? `<a href="#/l/${l.id}" data-scroll="sec-exam" class="${krHere.every((t) => leakDone(t.n)) ? "done" : ""}"><i></i><span>${krHere.length > 1 ? `Задания ${krHere.map((t) => t.n).join(", ")}` : `Задание ${krHere[0].n}`} с контрольной</span></a>` : ""}<div class="toc-progress" id="toc-progress">${tocProgress(l)}</div></aside></div></div>`;
+    return `${crumbs([["", "Главная"], ["theory", partOf(m) === "mgmt" ? "Управленческий учёт" : "Финансовый учёт"], [`m/${m.id}`, SHORT[m.id] || m.title], ["", l.title]])}
+    <div class="reader${wide ? " has-rp" : ""}" data-lesson="${l.id}"><article class="r-main"><header style="margin-bottom:30px"><h1 class="h-lg" style="font-size:clamp(31px,3.8vw,46px)">${esc(l.title)}</h1><p class="muted" style="margin-top:10px;max-width:62ch">${esc(l.summary || "")}</p><div class="chips" style="margin-top:12px;align-items:center"><span class="tag">${l.minutes || 10} мин</span>${partOf(m) === "mgmt" ? `<span class="tag lime">Управленческий учёт · к экзамену</span>` : examLinks}</div><p class="src-line">Источник: ${esc(l.src || "")}</p>${(l.base || []).filter((b) => LMAP[b]).length ? `<div class="base-line"><span class="tiny muted">Опирается на финансовый учёт:</span>${l.base.filter((b) => LMAP[b]).map((b) => `<a class="chip" href="#/l/${b}">${esc(LMAP[b].title)}</a>`).join("")}</div>` : ""}</header>${schemesFor("lesson", l.id).length ? `<div style="margin-bottom:36px">${schemeStrip(schemesFor("lesson", l.id))}</div>` : ""}${secs}${wide ? `</article><div class="r-rp">${rpMini(l.id)}${caseEx ? examSec : ""}</div><article class="r-rest">` : ""}${openFor(l.id).length ? `<div class="section" id="sec-open"><h2>Ответь своими словами</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Напиши ответ, как на устном опросе. Проверка ищет в нём ключевые идеи и показывает, что упущено.</p><div class="check" style="margin-top:0">${openFor(l.id).map((o) => quizHTML(`open.${o.id}`, QREG[`open.${o.id}`].item)).join("")}</div></div>` : ""}${caseEx ? "" : examSec}
+      <div class="glass" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-radius:28px"><button class="pill ghost" data-act="manual" data-id="${l.id}">${S.manual[l.id] ? "Снять отметку «изучено»" : "Отметить как изученный"}</button><div style="display:flex;gap:8px;flex-wrap:wrap">${prev ? `<a class="pill${stepBtns ? " ghost" : ""}" href="#/l/${prev.id}">Назад</a>` : ""}${stepBtns ? `${nxt && !(krFocus && krNextL(krFocus) === nxt) ? `<a class="pill ghost" href="#/l/${nxt.id}" title="${esc(nxt.title)}">Следующий урок модуля</a>` : ""}${stepBtns}` : (() => { const c = dpFor(`l/${l.id}`), pn = c && dpAfter(c); return pn ? `${nxt ? `<a class="pill" href="#/l/${nxt.id}">Следующий урок</a>` : ""}<a class="pill ink" href="#/${pn.link}" title="${esc(pn.title)}">Дальше по плану</a>` : nxt ? `<a class="pill ink" href="#/l/${nxt.id}">Следующий урок</a>` : `<a class="pill ink" href="${TR.course}">К курсу подготовки</a>`; })()}</div></div></article>
+    <div class="toc-col"><aside class="toc"><h4>В этом уроке</h4>${l.sections.map((s, si) => `<a href="#/l/${l.id}" data-scroll="sec-${si}" data-toc="${si}" class="${secState(l, si)}"><i></i><span>${esc(s.title)}</span></a>`).join("")}${openFor(l.id).length ? `<a href="#/l/${l.id}" data-scroll="sec-open" class="${openFor(l.id).every((o) => isOk(`open.${o.id}`)) ? "done" : ""}"><i></i><span>Ответь своими словами</span></a>` : ""}${RP_LESSONS[l.id] ? `<a href="#/l/${l.id}" data-scroll="sec-rp" class="${(() => { const c = rpMiniCount(l.id); return c.ok === c.total ? "done" : ""; })()}"><i></i><span>Строки в отчётах</span></a>` : ""}${krHere.length ? `<a href="#/l/${l.id}" data-scroll="sec-exam" class="${krHere.every((t) => TR.done(t.n)) ? "done" : ""}"><i></i><span>${krHere.length > 1 ? `Задания ${krHere.map((t) => t.n).join(", ")}` : `Задание ${krHere[0].n}`} ${TR.what}</span></a>` : ""}<div class="toc-progress" id="toc-progress">${tocProgress(l)}</div></aside></div></div>`;
   }
   /* Сквозная задача: условие слева (не уезжает при прокрутке, своя прокрутка), вопросы и поля справа.
      Раскладка в две колонки включается, когда блоку хватает ширины (container query в styles.css); на узкой ширине условие сверху. */
@@ -1343,16 +1359,22 @@
     { title: "Определения для тестовой части", items: ["Осмотрительность: возможные расходы признаём, возможные доходы нет", "Денежные эквиваленты: краткосрочные, быстро конвертируются в известную сумму, нет риска изменения стоимости", "Рост рыночной цены своих акций в учёте компании не отражается", "Аренда офиса, коммуналка, зарплата администрации: управленческие расходы периода"] },
   ];
   function viewCheat(mid) {
+    if (mid === "ex") {
+      const mg = MODS.filter((m) => partOf(m) === "mgmt" && (m.cheatsheet || []).length);
+      return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Шпаргалка"]])}<div class="pagehead"><div><h1 class="h-xl">Шпаргалка к экзамену</h1><p class="muted" style="margin-top:10px">Формулы и правила управленческого учёта: пробежать за час до экзамена.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-act="print">${ICON.print}Распечатать</button></div></div>
+      <div class="chips no-print" style="margin-bottom:18px"><a class="chip" href="#/cheat">Главное к контрольной</a><a class="chip on" href="#/cheat/ex">Главное к экзамену</a>${mg.map((m) => `<a class="chip" href="#/cheat/${m.id}">${esc(SHORT[m.id] || m.title)}</a>`).join("")}</div>
+      ${mg.map((m) => `<div class="sechead"><h2 class="h-md">${esc(m.title)}</h2></div><div class="cheat-grid">${m.cheatsheet.map((c) => `<div class="cheat"><h3>${md(c.title)}</h3><ul>${c.items.map((i) => `<li>${md(i)}</li>`).join("")}</ul></div>`).join("")}</div>`).join("") || '<div class="empty">Шпаргалка появится вместе с модулями.</div>'}`;
+    }
     const list = mid ? MODS.filter((m) => m.id === mid) : MODS;
     return `${crumbs([["", "Главная"], ["schemes", "Схемы"], ["", "Шпаргалка"]])}<div class="pagehead"><div><h1 class="h-xl">Шпаргалка</h1><p class="muted" style="margin-top:10px">Всё, что нужно повторить за час до контрольной.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="pill" href="#/schemes">Схемы</a><button class="pill" data-act="print">${ICON.print}Распечатать</button></div></div>
-    <div class="chips no-print" style="margin-bottom:18px"><a class="chip ${!mid ? "on" : ""}" href="#/cheat">Главное к контрольной</a>${MODS.filter((m) => (m.cheatsheet || []).length).map((m) => `<a class="chip ${mid === m.id ? "on" : ""}" href="#/cheat/${m.id}">${esc(SHORT[m.id] || m.title)}</a>`).join("")}</div>
+    <div class="chips no-print" style="margin-bottom:18px"><a class="chip ${!mid ? "on" : ""}" href="#/cheat">Главное к контрольной</a><a class="chip" href="#/cheat/ex">Главное к экзамену</a>${MODS.filter((m) => (m.cheatsheet || []).length).map((m) => `<a class="chip ${mid === m.id ? "on" : ""}" href="#/cheat/${m.id}">${esc(SHORT[m.id] || m.title)}</a>`).join("")}</div>
     <div class="cheat-grid">${(mid ? list.flatMap((m) => m.cheatsheet || []) : EXAM_CHEAT).map((c) => `<div class="cheat"><h3>${md(c.title)}</h3><ul>${c.items.map((i) => `<li>${md(i)}</li>`).join("")}</ul></div>`).join("")}</div>`;
   }
 
   /* ---------- Ошибки ---------- */
   function viewMistakes() {
     const list = mistakes().sort((a, b) => (S.quiz[b].t || 0) - (S.quiz[a].t || 0));
-    return `${crumbs([["", "Главная"], ["sim", "Тренажёр"], ["", "Ошибки"]])}${trainTabs("mistakes")}<div class="pagehead"><div><h1 class="h-xl">Работа над ошибками</h1><p class="muted" style="margin-top:10px;max-width:58ch">Здесь все задания, где ответ был неверным. Решишь правильно, и задание исчезнет из списка.</p></div></div>
+    return `${crumbs([["", "Главная"], ["", "Ошибки"]])}<div class="chips" style="margin-bottom:20px"><a class="chip" href="#/k">Контрольная</a><a class="chip" href="#/e">Экзамен</a><a class="chip" href="#/cards">Карточки</a><a class="chip on" href="#/mistakes">Ошибки</a></div><div class="pagehead"><div><h1 class="h-xl">Работа над ошибками</h1><p class="muted" style="margin-top:10px;max-width:58ch">Здесь все задания, где ответ был неверным. Решишь правильно, и задание исчезнет из списка.</p></div></div>
     ${list.length ? `<div style="max-width:780px;display:flex;flex-direction:column;gap:12px">${list.map((q) => { const r = QREG[q]; return `<div><div class="tiny muted" style="margin:0 0 6px 6px">${r.task ? `<a href="#/exam/${r.task.n}">Контрольная, задание ${r.task.n}</a>` : r.bankRef ? `<a href="#/${r.bankRef.link}">${esc(r.bankRef.label)}</a>` : `<a href="#/l/${r.lesson.id}">${esc(r.lesson.title)}</a>`}</div>${r.task ? `<div class="paper" style="margin-bottom:8px;padding:16px 18px"><div class="blocks">${renderBlocks(r.task.isCase ? r.task.cond.slice(-1) : r.task.cond)}</div></div>` : r.bankRef && r.bankRef.cond && r.bankRef.cond.length ? `<div class="paper" style="margin-bottom:8px;padding:16px 18px"><div class="blocks">${renderBlocks(r.bankRef.cond)}</div></div>` : ""}${quizHTML(q, r.item, { noBadge: true })}</div>`; }).join("")}</div>` : `<div class="empty"><p class="h-sm">Ошибок нет</p><p>Решай задания в уроках и контрольной: всё, что не получится с первого раза, появится здесь.</p><a class="pill ink" href="#/exam" style="margin-top:14px">Решать контрольную</a></div>`}`;
   }
 
@@ -1397,6 +1419,7 @@
     searchIndex = [];
     LESSONS.forEach((l) => (l.sections || []).forEach((s, si) => searchIndex.push({ title: l.title, sub: s.title, text: (s.blocks || []).map(blockText).join(" ").replace(/\*\*/g, "").replace(/\n(- )?/g, " "), link: `l/${l.id}`, scroll: `sec-${si}` })));
     KT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Контрольная, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `kr/${t.n}/${vi + 1}` })));
+    XT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Экзамен, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `et/${t.n}/${vi + 1}` })));
     MODS.forEach((m) => (m.practice || []).forEach((p) => searchIndex.push({ title: p.title, sub: "Практикум", text: (p.condition || []).map(blockText).join(" "), link: `p/${p.id}` })));
     OPENQ.forEach((o) => searchIndex.push({ title: o.q, sub: "Вопрос на теорию", text: o.model, link: "bank/open" }));
     SCHEMES.forEach((x) => searchIndex.push({ title: x.title, sub: "Схема", text: `${x.note} ${x.text.join(" ")}`, link: "schemes", scroll: `sch-${x.id}` }));
@@ -1418,6 +1441,7 @@
     const ov = document.createElement("div"); ov.className = "overlay"; ov.id = "ov";
     ov.innerHTML = `<div class="modal" role="dialog" aria-label="Настройки"><div class="modal-body"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 class="h-md">Настройки</h2><button class="round sm" style="background:var(--card)" data-act="close-ov" aria-label="Закрыть">${ICON.x}</button></div>
     <div class="settings-row"><span>Дата контрольной</span><input type="date" class="num" style="width:auto" data-inp="examDate" min="${dateMin()}" max="${dateMax()}" value="${esc(S.examDate)}"></div>
+    <div class="settings-row"><span>Дата экзамена</span><input type="date" class="num" style="width:auto" data-inp="exDate" min="${dateMin()}" max="${dateMax()}" value="${esc(S.exDate || "")}"></div>
     <div class="settings-row"><div><div>Где хранится прогресс</div><div class="small muted">${cloudOn() ? "В этом браузере и в облаке по личному коду." : "В этом браузере: сохраняется сам при каждом ответе."}</div></div><a class="pill" href="#/account" data-act="close-ov">Подробнее</a></div>
     <div class="settings-row"><div><div>Сохранить прогресс в файл</div><div class="small muted">Пригодится при переносе на другой компьютер.</div></div><button class="pill" data-act="export">Скачать файл</button></div>
     <div class="settings-row"><div><div>Загрузить прогресс из файла</div><div class="small muted">Ответы из файла добавятся к текущим, ничего не пропадёт.</div></div><label class="pill" style="cursor:pointer">Выбрать файл<input type="file" accept=".json" id="import-file" hidden></label></div>
@@ -1532,11 +1556,19 @@
   /* ---------- Роутер ---------- */
   let prevRoute = "";
 /*@@KR_VIEWS@@*/
+/*@@EX_VIEWS@@*/
   function route() {
     const parts = location.hash.replace(/^#\//, "").split("/"), r = parts[0] || "", a = parts[1];
-    closeOv(); clearInterval(mockTimer); clearInterval(krmTimer);
+    closeOv(); clearInterval(mockTimer); clearInterval(krmTimer); clearInterval(exmTimer);
     let html = "";
-    if (r === "") html = viewKRHome();
+    if (r === "") html = viewHome2();
+    else if (r === "k") html = viewKRHome();
+    else if (r === "e") html = viewEXHome();
+    else if (r === "ecourse") html = viewEXCourse();
+    else if (r === "etasks") html = viewEXTasks();
+    else if (r === "et") html = viewEXTask(a, parts[2]);
+    else if (r === "esim") html = a ? viewEXSimTask(a) : viewEXSim();
+    else if (r === "emock") html = a === "result" ? viewEXMockResult() : viewEXMock();
     else if (r === "course" || r === "plan") html = viewCourse();
     else if (r === "leak" || r === "exam" || r === "variants" || r === "v" || r === "notes" || r === "mu") html = viewLeak();
     else if (r === "reports") html = viewReports();
@@ -1560,6 +1592,7 @@
     vizInitAll();
     window.scrollTo(0, pendingScroll ? window.scrollY : 0);
     if (r === "mock2" && krM().active && a !== "result") krmClock();
+    if (r === "emock" && exM().active && a !== "result") exmClock();
     if (pendingScroll) { const el = document.getElementById(pendingScroll); pendingScroll = null; if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 30); }
     prevRoute = r;
     hubSum();
@@ -1606,6 +1639,7 @@
     if (!ac) return;
     const act = ac.dataset.act, qz = ac.closest(".qz");
     if (krAct(act, ac)) return;
+    if (exAct(act, ac)) return;
     const isMock = qz && qz.dataset.mock;
     if ((act === "opt" || act === "tf" || act === "pick") && ac.getAttribute("aria-disabled") === "true") { if (qtipFor === ac && qtipPinned) qtipHide(); else qtipShow(ac, true); return; }
     if (act === "opt") {
@@ -1714,6 +1748,11 @@
       try { localStorage.setItem("ucheba:date:finuchet", JSON.stringify({ date: v, at: S.examDateAt })); } catch (err) {}
       clearTimeout(dateTimer); dateTimer = setTimeout(route, 700);
     }
+    if (t.dataset.inp === "exDate") {
+      const v = t.value; if (v && !yearOk(v)) return;
+      S.exDate = v; S.exDateAt = Date.now(); save();
+      clearTimeout(dateTimer); dateTimer = setTimeout(route, 700);
+    }
     if (t.id === "import-file" && t.files[0]) { const fr = new FileReader(); fr.onload = () => { try { const d = JSON.parse(fr.result); if (!d || d.v !== 1) throw 0; const before = Object.keys(S.quiz || {}).length; S = mergeState(S, d); save(); closeOv(); route(); toast(`Прогресс загружен: ответов было ${before}, стало ${Object.keys(S.quiz).length}`); } catch (err) { toast("Это не файл прогресса платформы"); } }; fr.readAsText(t.files[0]); }
   });
   document.addEventListener("keydown", (e) => {
@@ -1767,15 +1806,18 @@
   const aiHidden = () => /^#\/mock/.test(location.hash) && !!S.mock.active;
   function aiContext() {
     const parts = location.hash.replace(/^#\//, "").split("/"), r = parts[0] || "", a = parts[1], h1 = $("#view h1");
-    if (r === "l" && LMAP[a]) return { label: `Урок «${LMAP[a].title}»`, topic: `модуль «${LMAP[a].mod.title}», урок «${LMAP[a].title}»` };
+    if (r === "l" && LMAP[a]) return { mgmt: partOf(LMAP[a].mod) === "mgmt", label: `Урок «${LMAP[a].title}»`, topic: `модуль «${LMAP[a].mod.title}», урок «${LMAP[a].title}»` };
     if (r === "kr" || r === "sim") { const t = krT(Math.min(KN, Math.max(1, parseInt(a, 10) || 1))); return { label: `Задание ${t.n} контрольной`, topic: `задание ${t.n} контрольной, тема «${t.topic}»`, cond: (t.v[0].cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
+    if ((r === "et" || r === "esim") && XN) { const t = exT(Math.min(XN, Math.max(1, parseInt(a, 10) || 1))), vi = r === "et" ? Math.min(t.v.length - 1, Math.max(0, (parseInt(parts[2], 10) || 1) - 1)) : 0; return { mgmt: true, label: `Задание ${t.n} экзамена`, topic: `задание ${t.n} в формате экзамена по управленческому учёту, тема «${t.topic}»`, cond: (t.v[vi].cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
     if (r === "exam") { const t = TASKS[clampN(a) - 1]; return { label: `Задание ${t.n} контрольной`, topic: `задание ${t.n} контрольной, тема «${t.topic}»`, cond: (t.cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
     const title = h1 ? h1.textContent.trim() : "Финучёт";
     return { label: title, topic: `страница «${title}» на учебной платформе` };
   }
   function aiPrompt() {
     const c = aiContext(), q = AI.q.trim(), L = [];
-    L.push("Я готовлюсь к контрольной по финансовому и управленческому учёту (бухучёт по РСБУ; отчёты: баланс, ОФР, ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
+    const mg = c.mgmt || /^(e|ecourse|etasks|emock)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
+    L.push(mg ? "Я готовлюсь к экзамену по управленческому учёту (курс «Финансовый и управленческий учёт»: классификация затрат, калькулирование AC/DC/ABC, CVP-анализ и операционные решения, бюджетирование и анализ отклонений). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
+      : "Я готовлюсь к контрольной по финансовому и управленческому учёту (бухучёт по РСБУ; отчёты: баланс, ОФР, ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
     L.push(`Где я сейчас: ${c.topic}${AI.sec ? `, раздел «${AI.sec}»` : ""}.`);
     if (AI.sel) L.push(`Фрагмент из материалов:\n«${cut(AI.sel, 900)}»`);
     L.push(`Мой вопрос: ${q || (AI.sel ? "объясни этот фрагмент подробно." : "объясни эту тему подробно.")}`);
@@ -1831,5 +1873,5 @@
   });
   aiSync(); aiOn = true;
 
-  window.__fu = { OPENQ, sync, acc: () => accCode, S: () => S, LESSONS, QREG, BK, SCHEMES, VZ, LESSON_EXAM, aiPrompt };
+  window.__fu = { OPENQ, EPH, sync, acc: () => accCode, S: () => S, LESSONS, QREG, BK, SCHEMES, VZ, LESSON_EXAM, aiPrompt };
 })();

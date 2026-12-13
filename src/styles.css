@@ -1267,3 +1267,20 @@ td .rt-ul{gap:3px}
 .top-warn a{color:var(--ink);font-weight:550;text-decoration:underline;text-underline-offset:2px}
 .top-warn button{margin-left:auto;background:none;border:0;color:var(--ink-2);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .top-warn[hidden]{display:none}
+
+/* ---------- Два трека: контрольная (финансовый учёт) и экзамен (управленческий учёт) ---------- */
+.track-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:8px}
+.track-card{display:flex;flex-direction:column;gap:6px;min-height:380px;padding:28px;border-radius:var(--r-lg)}
+.track-card .tc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.track-card .tc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.track-card .tc-stats>div{background:rgba(255,255,255,.16);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column}
+.track-card .tc-stats .dots{font-size:40px;line-height:1}
+.track-card .tc-stats small{font-size:13px;opacity:.92;margin-top:4px}
+.track-card .tc-next{display:flex;flex-direction:column;gap:2px;margin:10px 0 16px;font-size:15.5px}
+.track-card .tc-next small{opacity:.85;font-size:12.5px}
+.part-head{align-items:flex-end;flex-wrap:wrap}.part-head>div{flex:1 1 280px;min-width:0}
+.base-line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.base-line .chip{font-size:13px;padding:6px 12px}
+.ex-honest{margin:4px 0 16px;max-width:900px}
+@media (max-width:860px){.track-cards{grid-template-columns:1fr}.track-card{min-height:0}}
+@media (max-width:520px){.track-card .tc-stats .dots{font-size:30px}.track-card{padding:22px}}

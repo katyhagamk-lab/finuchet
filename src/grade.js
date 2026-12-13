@@ -30,12 +30,15 @@
     if (s.length >= 6) return ws.some((w) => w.length >= s.length - 1 && (lev1(w.slice(0, s.length), s) || lev1(w.slice(0, s.length - 1), s) || lev1(w.slice(0, s.length + 1), s)));
     return false;
   }
-  function grade(answer, kw, need) {
+  /* bad: идеи, которых в верном ответе быть не должно (вывод с обратным знаком: «отклонить», когда заказ выгоден).
+     Если в ответе есть хоть одна, ответ не засчитывается, а ученик видит, что вывод противоречит расчёту. */
+  function grade(answer, kw, need, bad) {
     const ws = words(answer), text = norm(answer);
     const hits = (kw || []).map((k) => ({ l: k.l, ok: (k.s || []).some((st) => hasStem(text, ws, st, answer)) }));
     const found = hits.filter((h) => h.ok).length, total = hits.length;
     const req = need || Math.max(1, Math.ceil(total * 0.6));
-    return { hits, found, total, need: req, ok: found >= req && (ws.length >= 2 || total === 1) };
+    const wrong = (bad || []).filter((k) => (k.s || []).some((st) => hasStem(text, ws, st, answer))).map((k) => k.l);
+    return { hits, found, total, need: req, bad: wrong, ok: found >= req && (ws.length >= 2 || total === 1) && !wrong.length };
   }
   const api = { grade, norm, words, hasStem };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.GRADE = api;
