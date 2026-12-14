@@ -57,6 +57,7 @@ const html = `<!doctype html>
 <script>${read("mu.js")}</script>
 <script>${read("analysis.js")}</script>
 <script>${read("app.js").replace("/*@@KR_VIEWS@@*/", () => read("krviews.js")).replace("/*@@EX_VIEWS@@*/", () => read("exviews.js"))}</script>
+<script>${read("calc.js")}</script>
 </body></html>`;
 const out = path.join(here, "..", "index.html");
 fs.writeFileSync(out, html);

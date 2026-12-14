@@ -1292,3 +1292,46 @@ td .rt-ul{gap:3px}
 .ex-plan-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ex-plan-row small{font-size:13.5px;color:var(--ink-2)}
 @media (max-width:640px){.ex-plan{padding:6px 14px}.ex-plan-row{grid-template-columns:52px 1fr auto;gap:10px}.ex-plan-row>b{font-size:18px}}
+
+/* Калькулятор: кнопка в шапке, кнопка под заданием и плавающая панель */
+.calc{position:fixed;top:88px;right:24px;z-index:47;width:296px;background:#fff;border-radius:26px;padding:10px 12px 12px;box-shadow:0 24px 70px rgba(27,28,31,.24);animation:fb .18s var(--ease);outline:none;user-select:none;-webkit-user-select:none}
+.calc-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px 6px;cursor:grab;touch-action:none}
+.calc-head:active{cursor:grabbing}
+.calc-title{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550;color:var(--ink-2)}
+.calc-title svg,.calc-under svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.calc-x{width:30px;height:30px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:19px;line-height:1;color:var(--ink-2)}
+.calc-x:hover{color:var(--ink);background:var(--card-2)}
+.calc-hist{display:flex;flex-direction:column;gap:1px;max-height:92px;overflow:auto;margin:0 0 4px}
+.calc-hist button{text-align:right;font-size:13px;color:var(--ink-3);padding:3px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.calc-hist button b{font-weight:500;color:var(--ink-2)}
+.calc-hist button:hover{background:var(--card)}
+.calc-screen{background:var(--card);border-radius:18px;padding:9px 14px 10px;text-align:right;min-height:80px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;margin-bottom:10px;user-select:text;-webkit-user-select:text}
+.calc-sub{font-size:13.5px;color:var(--ink-3);min-height:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.calc-main{font-size:27px;font-weight:500;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.calc-main.err{font-size:18px;color:var(--bad)}
+.calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.calc-keys button{height:46px;border-radius:14px;background:var(--card);font-size:19px;font-variant-numeric:tabular-nums;transition:background .12s,transform .1s}
+.calc-keys button:hover{background:var(--card-2)}
+.calc-keys button:active,.calc-keys button.hit{transform:scale(.94);background:var(--card-2)}
+.calc-keys .fn{color:var(--ink-2);font-size:17px}
+.calc-keys .op{background:var(--lime-soft)}.calc-keys .op:hover,.calc-keys .op.hit{background:#E9F2A6}
+.calc-keys .eq{grid-column:span 2;background:var(--ink);color:#fff}.calc-keys .eq:hover,.calc-keys .eq.hit{background:#000}
+.calc-put{width:100%;margin-top:8px;height:44px;border-radius:999px;background:var(--lime);font-size:15px;font-weight:500;transition:background .15s}
+.calc-put:hover{background:#D2E60F}
+.calc-put:disabled{background:var(--card);color:var(--ink-3);cursor:default}
+.calc-to{margin:6px 6px 0;font-size:12.5px;line-height:1.35;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calc-under{display:inline-flex;align-items:center;gap:6px;margin:10px 0 2px;padding:6px 13px 6px 10px;border-radius:999px;background:rgba(255,255,255,.6);font-size:14px;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line);transition:background .15s,color .15s}
+.calc-under:hover{color:var(--ink);background:#fff}
+body.calc-on .calc-btn{background:var(--ink);color:#fff}
+.calc-flash{animation:calc-flash .8s var(--ease)}
+@keyframes calc-flash{0%{box-shadow:0 0 0 4px var(--lime)}100%{box-shadow:0 0 0 4px rgba(221,241,27,0)}}
+@media (max-width:760px){
+  .top{gap:8px}.top .round{width:40px;height:40px}
+  .calc{left:10px!important;right:10px!important;top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom));width:auto;border-radius:24px;padding:8px 10px 10px}
+  .calc-head{cursor:default;padding-bottom:6px}
+  .calc-hist{display:none}
+  .calc-screen{min-height:66px;margin-bottom:8px}
+  .calc-keys{gap:5px}.calc-keys button{height:40px}
+}
+@media (max-width:400px){.brand{font-size:0;gap:0}}
+@media print{.calc,.calc-under{display:none!important}}
