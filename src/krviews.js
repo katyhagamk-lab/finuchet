@@ -5,12 +5,15 @@
   const krQ = (n, vi) => `kr.${n}.${vi}`;
   const krOpenQ = (n, vi) => `kr.${n}.${vi}.open`;
   const krVars = (n) => krT(n).v.length;
-  const krCase = (t) => (t.caseKey ? KR.cases[t.caseKey] : null);
+  const krCase = (t, v) => { const k = v && "caseKey" in v ? v.caseKey : t.caseKey; return k ? KR.cases[k] : null; };
+  /* Названия вариантов и номер варианта для прогона «Вариант N целиком»: листы с extra в прогоны не входят */
+  const vName = (t, i) => t.v[i].name || `Вариант ${i + 1}`;
+  const runVi = (t, v) => Math.min(v, t.v.filter((x) => !x.extra).length - 1);
   /* Пометки с чужих листов (что обведено на фото) в разборе не показываем. */
   const krSol = (t, blocks) => (blocks || []).flatMap((b) => (b && b.t === "kcase" ? krCase(t).steps[b.part] : [b])).filter((b) => !(b && b.t === "note" && /фото/i.test(String(b.text || ""))));
-  const vLabel = (n, vi) => (krVars(n) > 1 ? `вариант ${vi + 1}` : "оба варианта");
+  const vLabel = (n, vi) => (krVars(n) > 1 ? vName(krT(n), vi).toLowerCase() : "оба варианта");
   KT.forEach((t) => t.v.forEach((v, vi) => {
-    QREG[krQ(t.n, vi)] = { item: v.quiz, bankRef: { label: `Контрольная, задание ${t.n}${t.v.length > 1 ? `, вариант ${vi + 1}` : ""}`, link: `kr/${t.n}/${vi + 1}`, cond: t.caseKey ? [] : v.cond } };
+    QREG[krQ(t.n, vi)] = { item: v.quiz, bankRef: { label: `Контрольная, задание ${t.n}${t.v.length > 1 ? `, ${vName(t, vi).toLowerCase()}` : ""}`, link: `kr/${t.n}/${vi + 1}`, cond: krCase(t, v) ? [] : v.cond } };
     if (v.open) QREG[krOpenQ(t.n, vi)] = { item: v.open, bankRef: { label: `Контрольная, задание ${t.n}, пояснение`, link: `kr/${t.n}`, cond: [] } };
   }));
   /* Урок, после которого задание показывается целиком: последний урок из его списка */
@@ -109,7 +112,7 @@
   /* ---------- Курс ---------- */
   function stepCard(n) {
     const t = krT(n), ls = lessonsOf(n), lsDone = ls.filter((l) => lessonState(l) === "done").length, best = simBest(n), dn = stepDone(n);
-    const leakSt = krT(n).v.map((_, vi) => `<span class="tag ${leakOk(n, vi) ? "ok" : isTried(krQ(n, vi)) ? "bad" : ""}">${krVars(n) > 1 ? `В${vi + 1}` : "слитое"} ${leakOk(n, vi) ? "✓" : isTried(krQ(n, vi)) ? "✗" : "—"}</span>`).join("");
+    const leakSt = krT(n).v.map((_, vi) => `<span class="tag ${leakOk(n, vi) ? "ok" : isTried(krQ(n, vi)) ? "bad" : ""}">${krVars(n) > 1 ? krT(n).v[vi].short || `В${vi + 1}` : "слитое"} ${leakOk(n, vi) ? "✓" : isTried(krQ(n, vi)) ? "✗" : "—"}</span>`).join("");
     return `<div class="kr-step ${dn ? "done" : ""}"><div class="kr-step-n">${dn ? ICON.check : n}</div><div class="kr-step-body"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>Задание ${n}. ${esc(t.topic)}</h3>${kindTag(t)}</div>
       <ol class="kr-path">
         <li class="${lsDone === ls.length ? "ok" : ""}"><b>Теория</b> <span class="small muted">${lsDone} из ${ls.length}</span><div class="kr-ls">${ls.map((l) => `<a href="#/l/${l.id}" class="${lessonState(l)}">${esc(l.title)}</a>`).join("")}</div></li>
@@ -143,7 +146,7 @@
       <div class="check">${quizHTML(qid, v.quiz)}${v.open ? `<div style="margin-top:14px">${quizHTML(krOpenQ(n, vi), v.open)}</div>` : ""}</div>
       <div class="exam-inline-sol"${shown ? "" : " hidden"}><h2 class="h-md" style="margin:22px 0 12px">Решение</h2><div class="blocks">${renderBlocks(krSol(t, v.sol))}</div><div style="margin-top:12px">${photoNote}</div></div>
       <div class="qz-actions">${shown ? "" : `<button class="pill ghost" data-act="inline-sol">Показать решение</button>`}${opt.inline ? `<a class="pill ghost" href="#/kr/${n}/${vi + 1}">Открыть задание ${n}</a>` : `<a class="pill" href="#/sim/${n}">Похожее задание</a>`}</div>`;
-    const c = krCase(t);
+    const c = krCase(t, v);
     return `<section class="exam-inline" id="kr-${n}-${vi}">${c ? `${cwsOpen(renderBlocks(c.cond), c.title, true)}<div>${body}</div>${CWS_CLOSE}` : body}</section>`;
   }
   function viewKRTask(a, b) {
@@ -151,14 +154,14 @@
     const ls = lessonsOf(n);
     return `${crumbs([["", "Главная"], ["k", "Контрольная"], ["course", "Курс"], ["", `Задание ${n}`]])}
     <div class="pagehead" style="margin-top:6px"><div><div class="chips" style="margin-bottom:8px">${kindTag(t)}<span class="tag">${t.v.length > 1 ? "в вариантах разное" : "одинаковое во всех вариантах"}</span></div><h1 class="h-lg" style="font-size:clamp(30px,4vw,46px)">Задание ${n}. ${esc(t.topic)}</h1><p class="muted" style="margin-top:8px;max-width:62ch">Реши задание. После ответа ниже откроется разбор: как рассуждать и почему остальные варианты неверны.</p></div></div>
-    ${t.v.length > 1 ? `<div class="chips" style="margin-bottom:14px">${t.v.map((_, i) => `<a class="chip ${i === vi ? "on" : ""}" href="#/kr/${n}/${i + 1}">Вариант ${i + 1} ${leakOk(n, i) ? "✓" : ""}</a>`).join("")}</div>` : ""}
-    <div style="max-width:${t.caseKey ? "none" : "900px"}">${krTaskBody(n, vi)}</div>
+    ${t.v.length > 1 ? `<div class="chips" style="margin-bottom:14px">${t.v.map((_, i) => `<a class="chip ${i === vi ? "on" : ""}" href="#/kr/${n}/${i + 1}">${vName(t, i)} ${leakOk(n, i) ? "✓" : ""}</a>`).join("")}</div>` : ""}
+    <div style="max-width:${krCase(t, t.v[vi]) ? "none" : "900px"}">${krTaskBody(n, vi)}</div>
     <div class="white" style="margin-top:22px;max-width:900px"><h2 class="h-sm" style="margin-bottom:10px">Теория к этому заданию</h2><div class="lesson-list">${ls.map((l, i) => lessonRow(l, i)).join("")}</div></div>
     <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><a class="pill ink" href="#/sim/${n}">Дальше: похожие задания</a><a class="pill" href="#/course">Вернуться в курс</a>${n > 1 ? `<a class="pill ghost" href="#/kr/${n - 1}">Задание ${n - 1}</a>` : ""}${n < KN ? `<a class="pill ghost" href="#/kr/${n + 1}">Задание ${n + 1}</a>` : ""}</div>`;
   }
   function krInline(n) {
     const t = krT(n);
-    return `<div class="exam-inline-head" style="margin-top:6px"><span class="ring"></span><h3>Задание ${n} с контрольной</h3><span class="tag">${esc(t.topic)}</span></div>${t.v.map((_, vi) => `${t.v.length > 1 ? `<p class="small muted" style="margin:10px 4px 6px">Вариант ${vi + 1}</p>` : ""}${krTaskBody(n, vi, { inline: true })}`).join("")}`;
+    return `<div class="exam-inline-head" style="margin-top:6px"><span class="ring"></span><h3>Задание ${n} с контрольной</h3><span class="tag">${esc(t.topic)}</span></div>${t.v.map((_, vi) => `${t.v.length > 1 ? `<p class="small muted" style="margin:10px 4px 6px">${vName(t, vi)}</p>` : ""}${krTaskBody(n, vi, { inline: true })}`).join("")}`;
   }
 
   /* ---------- Тренажёр ---------- */
@@ -208,7 +211,7 @@
   let krmTimer = null;
   function krmTasks(a) {
     return KT.map((t) => {
-      if (a.kind === "leak") { const vi = Math.min(a.v, t.v.length - 1), v = t.v[vi], c = krCase(t); return { n: t.n, topic: t.topic, cond: v.cond, caseCond: c ? c.cond : null, quiz: v.quiz, open: v.open || null, sol: krSol(t, v.sol) }; }
+      if (a.kind === "leak") { const vi = runVi(t, a.v), v = t.v[vi], c = krCase(t, v); return { n: t.n, topic: t.topic, cond: v.cond, caseCond: c ? c.cond : null, quiz: v.quiz, open: v.open || null, sol: krSol(t, v.sol) }; }
       const g = KG.make(t.n, t.n >= 24 ? a.seed : a.seed + t.n * 101);
       return { n: t.n, topic: t.topic, cond: g.cond, caseCond: g.caseCond || null, quiz: g.quiz, open: g.open || null, sol: g.sol };
     });
@@ -259,7 +262,7 @@
     const list = krmTasks(a), res = list.map((t) => krmEval(t, a.answers)), score = res.filter((r) => r.ok).length;
     const rec = { ts: Date.now(), kind: a.kind, v: a.v, seed: a.seed, score, total: list.length, res, answers: a.answers, used: Math.round((Date.now() - a.start) / 60000), minutes: a.minutes };
     M.history.push(rec); M.active = null; M.last = rec;
-    if (a.kind === "leak") res.forEach((r) => { const t = krT(r.n), vi = Math.min(a.v, t.v.length - 1), q = krQ(r.n, vi), p = S.quiz[q]; if (r.num || !p || !p.ok) S.quiz[q] = { ok: r.num, first: p ? p.first : r.num, tries: (p ? p.tries : 0) + 1, t: Date.now() }; });
+    if (a.kind === "leak") res.forEach((r) => { const t = krT(r.n), vi = runVi(t, a.v), q = krQ(r.n, vi), p = S.quiz[q]; if (r.num || !p || !p.ok) S.quiz[q] = { ok: r.num, first: p ? p.first : r.num, tries: (p ? p.tries : 0) + 1, t: Date.now() }; });
     bump(); save(); location.hash = "#/mock2/result";
     if (auto) toast("Время вышло, работа сдана");
   }

@@ -1420,7 +1420,7 @@
   function buildIndex() {
     searchIndex = [];
     LESSONS.forEach((l) => (l.sections || []).forEach((s, si) => searchIndex.push({ title: l.title, sub: s.title, text: (s.blocks || []).map(blockText).join(" ").replace(/\*\*/g, "").replace(/\n(- )?/g, " "), link: `l/${l.id}`, scroll: `sec-${si}` })));
-    KT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Контрольная, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `kr/${t.n}/${vi + 1}` })));
+    KT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Контрольная, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, ${(v.name || `вариант ${vi + 1}`).toLowerCase()}` : ""), text: v.cond.map(blockText).join(" "), link: `kr/${t.n}/${vi + 1}` })));
     XT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Экзамен, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `et/${t.n}/${vi + 1}` })));
     MODS.forEach((m) => (m.practice || []).forEach((p) => searchIndex.push({ title: p.title, sub: "Практикум", text: (p.condition || []).map(blockText).join(" "), link: `p/${p.id}` })));
     OPENQ.forEach((o) => searchIndex.push({ title: o.q, sub: "Вопрос на теорию", text: o.model, link: "bank/open" }));
