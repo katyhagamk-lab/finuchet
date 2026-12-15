@@ -6,9 +6,13 @@
   const krOpenQ = (n, vi) => `kr.${n}.${vi}.open`;
   const krVars = (n) => krT(n).v.length;
   const krCase = (t, v) => { const k = v && "caseKey" in v ? v.caseKey : t.caseKey; return k ? KR.cases[k] : null; };
-  /* Названия вариантов и номер варианта для прогона «Вариант N целиком»: листы с extra в прогоны не входят */
+  /* Названия вариантов и номер варианта для прогона «Вариант N целиком».
+     У варианта листа 3 есть sheet: 3. Если без sheet один вариант, он общий для листов 1 и 2, иначе i-й вариант — i-й лист. */
+  const LEAK_VARS = 3;
   const vName = (t, i) => t.v[i].name || `Вариант ${i + 1}`;
-  const runVi = (t, v) => Math.min(v, t.v.filter((x) => !x.extra).length - 1);
+  const vShort = (t, i) => t.v[i].short || `В${i + 1}`;
+  const vSheets = (t, i) => (t.v[i].sheet ? [t.v[i].sheet] : t.v.filter((x) => !x.sheet).length === 1 ? [1, 2] : [i + 1]);
+  const runVi = (t, v) => Math.max(0, t.v.findIndex((_, i) => vSheets(t, i).includes(v + 1)));
   /* Пометки с чужих листов (что обведено на фото) в разборе не показываем. */
   const krSol = (t, blocks) => (blocks || []).flatMap((b) => (b && b.t === "kcase" ? krCase(t).steps[b.part] : [b])).filter((b) => !(b && b.t === "note" && /фото/i.test(String(b.text || ""))));
   const vLabel = (n, vi) => (krVars(n) > 1 ? vName(krT(n), vi).toLowerCase() : "оба варианта");
@@ -41,6 +45,7 @@
     }
     if (krBest("leak", 0) < KN) return { title: "Вариант 1 как на контрольной: цель 25 из 25", link: "leak", n: 0 };
     if (krBest("leak", 1) < KN) return { title: "Вариант 2 как на контрольной: цель 25 из 25", link: "leak", n: 0 };
+    if (krBest("leak", 2) < KN) return { title: "Вариант 3 как на контрольной: цель 25 из 25", link: "leak", n: 0 };
     return { title: "Пробник с новыми числами: цель 24+ из 25", link: "mock2", n: 0 };
   }
   const kindTag = (t) => `<span class="tag">${esc(t.kind)}</span>`;
@@ -93,7 +98,7 @@
     <div class="sechead"><div><h2 class="h-lg">Подготовка</h2><p class="muted small" style="margin-top:4px">Четыре раздела по порядку: от курса к пробнику.</p></div><a class="pill" href="#/course">Открыть курс</a></div>
     <div class="tr-grid">
       ${toolCard("course", "Курс подготовки", `${KN} шагов по порядку тем: теория, слитое задание с разбором и тренажёр, пока не решишь ${SIM_GOAL} похожих подряд.`, "#3FB568", `${done} из ${KN} шагов`)}
-      ${toolCard("leak", "Слитые задания", "Все задания контрольной в обоих вариантах, с верными ответами и решением.", "#F0558C", `${leak} из ${leakAll}`)}
+      ${toolCard("leak", "Слитые задания", "Все задания контрольной во всех трёх вариантах, с верными ответами и решением.", "#F0558C", `${leak} из ${leakAll}`)}
       ${toolCard("sim", "Тренажёр", "К каждому номеру поток похожих заданий: тесты из банка аналогов и расчёты с новыми числами.", "#8EBB2C", "Новые числа")}
       ${toolCard("mock2", "Пробная контрольная", `${KN} заданий на время, без подсказок. Проверка и разбор после сдачи.`, "#F4802B", "Как настоящая")}
     </div>
@@ -122,7 +127,7 @@
   }
   function viewCourse() {
     const done = KT.filter((t) => stepDone(t.n)).length;
-    const fin = [["Вариант 1 как на контрольной", krBest("leak", 0), KN, "leak"], ["Вариант 2 как на контрольной", krBest("leak", 1), KN, "leak"], ["Пробник с новыми числами", krBest("gen"), 24, "mock2"]];
+    const fin = [["Вариант 1 как на контрольной", krBest("leak", 0), KN, "leak"], ["Вариант 2 как на контрольной", krBest("leak", 1), KN, "leak"], ["Вариант 3 как на контрольной", krBest("leak", 2), KN, "leak"], ["Пробник с новыми числами", krBest("gen"), 24, "mock2"]];
     return `${crumbs([["", "Главная"], ["k", "Контрольная"], ["", "Курс"]])}${krChips("course")}<div class="pagehead"><div><h1 class="h-xl">Курс подготовки</h1><p class="muted" style="margin-top:10px;max-width:64ch">Темы идут от основ к сквозной задаче. Шаг засчитан, когда слитое задание решено во всех вариантах и в тренажёре ${SIM_GOAL} похожих задания подряд решены верно. Теорию проходи перед заданием: в уроках есть мини-проверки.</p></div><div style="text-align:right"><span class="dots" style="font-size:52px">${done}<small style="font-size:20px"> / ${KN}</small></span><div class="tiny muted">шагов пройдено</div></div></div>
     ${KR.blocks.map((b, bi) => `<div class="sechead"><h2 class="h-md">${bi + 1}. ${esc(b.t)}</h2><span class="small muted">${b.ns.filter(stepDone).length} из ${b.ns.length}</span></div><div class="kr-steps">${b.ns.map(stepCard).join("")}</div>`).join("")}
     <div class="sechead"><h2 class="h-md">Финиш: проверка на время</h2></div>
@@ -132,9 +137,9 @@
   /* ---------- Слитые задания: обзор ---------- */
   function viewLeak() {
     const groups = [["Тесты", 1, 9], ["Расчёты с выбором ответа", 10, 18], ["Расчёты с открытым ответом", 19, 25]];
-    return `${crumbs([["", "Главная"], ["k", "Контрольная"], ["", "Слитые задания"]])}${krChips("leak")}<div class="pagehead"><div><h1 class="h-xl">Слитые задания</h1><p class="muted" style="margin-top:10px;max-width:64ch">${esc(KR.meta.title)}: все 25 заданий в обоих вариантах. Условия перепечатаны, ответы посчитаны заново, к каждому есть решение в том виде, как его писать на контрольной.</p></div></div>
-    <div class="mock-modes" style="margin-bottom:18px">${[0, 1].map((v) => { const b = krBest("leak", v); return `<div class="white" style="display:flex;flex-direction:column;gap:12px"><h2 class="h-md">Вариант ${v + 1} целиком</h2><p class="muted small">Все 25 заданий ${v === 0 ? "первого" : "второго"} варианта на время, как на контрольной. Ответы и разбор после сдачи.${b >= 0 ? ` Лучший результат: ${b} из ${KN}.` : ""}</p><label class="small muted">Время <select class="sel-time" id="krm-min-l${v}">${[60, 80, 90, 120].map((m) => `<option value="${m}"${m === 80 ? " selected" : ""}>${m} минут</option>`).join("")}</select></label><button class="pill ink" data-act="krm-start" data-kind="leak" data-v="${v}" style="margin-top:auto">Начать</button></div>`; }).join("")}</div>
-    ${groups.map(([g, a, b]) => `<div class="sechead"><h2 class="h-md">${g}</h2><span class="small muted">задания ${a}–${b}</span></div><div class="lesson-list">${KT.slice(a - 1, b).map((t) => `<a class="lrow" href="#/kr/${t.n}"><span class="st ${leakDone(t.n) ? "done" : leakTried(t.n) ? "part" : ""}">${leakDone(t.n) ? ICON.check : t.n}</span><div><h4>${t.n}. ${esc(t.topic)}</h4><p>${esc(String((t.v[0].cond.find((x) => x.t === "p") || { text: "" }).text).replace(/\*\*/g, "").slice(0, 120))}…</p></div><div class="meta">${t.v.length > 1 ? `<span class="tag">2 варианта</span>` : ""}</div></a>`).join("")}</div>`).join("")}
+    return `${crumbs([["", "Главная"], ["k", "Контрольная"], ["", "Слитые задания"]])}${krChips("leak")}<div class="pagehead"><div><h1 class="h-xl">Слитые задания</h1><p class="muted" style="margin-top:10px;max-width:64ch">${esc(KR.meta.title)}: все 25 заданий в трёх вариантах (третий — лист от 15.12.2026). Условия перепечатаны, ответы посчитаны заново, к каждому есть решение в том виде, как его писать на контрольной.</p></div></div>
+    <div class="mock-modes three" style="margin-bottom:18px">${Array.from({ length: LEAK_VARS }, (_, v) => v).map((v) => { const b = krBest("leak", v); return `<div class="white" style="display:flex;flex-direction:column;gap:12px"><h2 class="h-md">Вариант ${v + 1} целиком</h2><p class="muted small">Все 25 заданий ${["первого", "второго", "третьего"][v]} варианта на время, как на контрольной. Ответы и разбор после сдачи.${b >= 0 ? ` Лучший результат: ${b} из ${KN}.` : ""}</p><label class="small muted">Время <select class="sel-time" id="krm-min-l${v}">${[60, 80, 90, 120].map((m) => `<option value="${m}"${m === 80 ? " selected" : ""}>${m} минут</option>`).join("")}</select></label><button class="pill ink" data-act="krm-start" data-kind="leak" data-v="${v}" style="margin-top:auto">Начать</button></div>`; }).join("")}</div>
+    ${groups.map(([g, a, b]) => `<div class="sechead"><h2 class="h-md">${g}</h2><span class="small muted">задания ${a}–${b}</span></div><div class="lesson-list">${KT.slice(a - 1, b).map((t) => `<a class="lrow" href="#/kr/${t.n}"><span class="st ${leakDone(t.n) ? "done" : leakTried(t.n) ? "part" : ""}">${leakDone(t.n) ? ICON.check : t.n}</span><div><h4>${t.n}. ${esc(t.topic)}</h4><p>${esc(String((t.v[0].cond.find((x) => x.t === "p") || { text: "" }).text).replace(/\*\*/g, "").slice(0, 120))}…</p></div><div class="meta">${t.v.length > 1 ? `<span class="tag">${t.v.map((_, i) => vShort(t, i)).join(" · ")}</span>` : ""}</div></a>`).join("")}</div>`).join("")}
     <div class="sechead"><h2 class="h-md">Спорные места: уточни у преподавателя</h2></div><div class="white"><ul class="kr-facts">${KR.meta.disputed.map((f) => `<li>${md(f)}</li>`).join("")}</ul><p class="small muted" style="margin-top:8px">В этих заданиях проверка принимает оба ответа, но основной вариант указан в разборе.</p></div>`;
   }
 
@@ -231,7 +236,7 @@
     return `${crumbs([["", "Главная"], ["k", "Контрольная"], ["", "Пробник"]])}${krChips("mock2")}
     <section class="mesh mesh-pink" style="padding:34px;margin-bottom:18px;border-radius:var(--r-lg)"><h1 class="h-xl">Пробная контрольная</h1><p style="margin-top:10px;max-width:60ch;font-size:18px">25 заданий в формате настоящей работы: тесты 1–9 из банка аналогов, расчёты 10–25 с новыми числами. Таймер, без подсказок; проверка и разбор только после сдачи. Каждый запуск — новый вариант.</p></section>
     <div class="mock-modes"><div class="white" style="display:flex;flex-direction:column;gap:12px"><h2 class="h-md">Новый вариант</h2><p class="muted small">Числа и вопросы меняются при каждом запуске, поэтому видно, понимаешь ли ты метод, а не помнишь ответы.</p><label class="small muted">Время <select class="sel-time" id="krm-min-g">${[60, 80, 90, 120].map((m) => `<option value="${m}"${m === 80 ? " selected" : ""}>${m} минут</option>`).join("")}</select></label><button class="pill ink" data-act="krm-start" data-kind="gen" style="margin-top:auto">Начать</button></div>
-    <div class="white" style="display:flex;flex-direction:column;gap:12px"><h2 class="h-md">Слитые варианты</h2><p class="muted small">Те же условия и числа, что на контрольной, вариант 1 или 2.</p><a class="pill" href="#/leak" style="margin-top:auto">Перейти</a></div></div>
+    <div class="white" style="display:flex;flex-direction:column;gap:12px"><h2 class="h-md">Слитые варианты</h2><p class="muted small">Те же условия и числа, что на контрольной, вариант 1, 2 или 3.</p><a class="pill" href="#/leak" style="margin-top:auto">Перейти</a></div></div>
     ${M.history.length ? `<div class="sechead"><h2 class="h-md">История</h2></div><div class="white">${[...M.history].reverse().map((r) => `<div class="history-row"><span>${new Date(r.ts).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}, ${r.kind === "leak" ? `слитый вариант ${r.v + 1}` : "новый вариант"}</span><b style="font-weight:550">${r.score} из ${r.total}</b></div>`).join("")}</div>` : ""}
     ${hist.length ? "" : `<p class="small muted" style="margin-top:14px">Совет: сначала пройди курс хотя бы до середины, иначе пробник покажет только то, что тем ещё не было.</p>`}`;
   }

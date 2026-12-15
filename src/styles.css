@@ -528,6 +528,8 @@ tr.tot td{font-weight:550;background:var(--card)}
 
 .mock-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .sel-time{appearance:auto;background:var(--card);border:0;border-radius:12px;padding:7px 10px;font-size:15px;margin-left:8px;color:var(--ink)}
+.mock-modes.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1000px){.mock-modes.three{grid-template-columns:1fr}}
 @media (max-width:760px){.mock-modes{grid-template-columns:1fr}}
 .statement td{vertical-align:middle}
 
