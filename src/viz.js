@@ -9,13 +9,13 @@ window.VIZ = (function () {
 
   /* Весы баланса */
   const OPS = [
-    { label: "Взяли кредит 200", a: { d: 200 }, o: 200, type: 1, rec: "+А = +О" },
-    { label: "Участник внёс вклад 100", a: { d: 100 }, k: 100, type: 1, rec: "+А = +К" },
-    { label: "Купили товар в долг 150", a: { t: 150 }, o: 150, type: 1, rec: "+А = +О" },
-    { label: "Купили товар за деньги 100", a: { d: -100, t: 100 }, type: 3, rec: "+А = −А" },
-    { label: "Оплатили поставщику 100", a: { d: -100 }, o: -100, type: 2, rec: "−А = −О" },
-    { label: "Начислили амортизацию 30", a: { f: -30 }, k: -30, type: 2, rec: "−А = Р" },
-    { label: "Начислили зарплату 50", o: 50, k: -50, type: 4, rec: "+О = Р" },
+    { label: "Взяли кредит 200", a: { d: 200 }, o: 200, type: 1, rec: "активы растут = обязательства растут" },
+    { label: "Участник внёс вклад 100", a: { d: 100 }, k: 100, type: 1, rec: "активы растут = капитал растёт" },
+    { label: "Купили товар в долг 150", a: { t: 150 }, o: 150, type: 1, rec: "активы растут = обязательства растут" },
+    { label: "Купили товар за деньги 100", a: { d: -100, t: 100 }, type: 3, rec: "один актив растёт, другой уменьшается" },
+    { label: "Оплатили поставщику 100", a: { d: -100 }, o: -100, type: 2, rec: "активы уменьшаются = обязательства уменьшаются" },
+    { label: "Начислили амортизацию 30", a: { f: -30 }, k: -30, type: 2, rec: "активы уменьшаются = расход, капитал уменьшается" },
+    { label: "Начислили зарплату 50", o: 50, k: -50, type: 4, rec: "обязательства растут = расход, капитал уменьшается" },
   ];
   const TV = { 1: "Тип 1: валюта баланса растёт", 2: "Тип 2: валюта баланса падает", 3: "Тип 3: меняется состав активов, валюта не меняется", 4: "Тип 4: меняется состав пассива, валюта не меняется" };
 
@@ -47,7 +47,7 @@ window.VIZ = (function () {
       render(s) {
         const A = s.d + s.t + s.f, P = s.k + s.o, scale = 100 / 1700, h = (x) => (x * scale).toFixed(2), op = s.last == null ? null : OPS[s.last];
         const stack = (items) => items.map(([k, v, cls, t]) => `<div class="vz-block ${cls}" data-k="${k}" data-h="${h(v)}%"><span>${t} ${n(v)}</span></div>`).join("");
-        return `<div class="vz-scale"><div class="vz-col"><div class="vz-colhead">Активы</div><div class="vz-stack">${stack([["f", s.f, "c-green", "ОС"], ["t", s.t, "c-orange", "Товары"], ["d", s.d, "c-blue", "Деньги"]])}</div></div><div class="vz-eq">=</div><div class="vz-col"><div class="vz-colhead">Капитал + Обязательства</div><div class="vz-stack">${stack([["o", s.o, "c-pink", "Обязательства"], ["k", s.k, "c-violet", "Капитал"]])}</div></div></div>
+        return `<div class="vz-scale"><div class="vz-col"><div class="vz-colhead">Активы</div><div class="vz-stack">${stack([["f", s.f, "c-green", "Основные средства"], ["t", s.t, "c-orange", "Товары"], ["d", s.d, "c-blue", "Деньги"]])}</div></div><div class="vz-eq">=</div><div class="vz-col"><div class="vz-colhead">Капитал + Обязательства</div><div class="vz-stack">${stack([["o", s.o, "c-pink", "Обязательства"], ["k", s.k, "c-violet", "Капитал"]])}</div></div></div>
         <p class="vz-formula">${n(A)} = ${n(s.k)} + ${n(s.o)}</p>
         <div class="vz-verdict ${op ? "on" : ""}">${op ? `<b>${op.label}.</b> ${op.rec}. ${TV[op.type]}.` : "Выбери операцию ниже."}</div>
         <div class="vz-btns">${OPS.map((o, i) => `<button class="vz-op ${s.last === i ? "on" : ""}" data-vact="op" data-v="${i}">${o.label}</button>`).join("")}<button class="vz-op ghost" data-vact="reset">Сначала</button></div>`;
@@ -65,7 +65,7 @@ window.VIZ = (function () {
       },
     },
     {
-      id: "fifo-queue", title: "Очередь партий: задание 12", note: "При FIFO партии выстраиваются в очередь. Каждый отпуск снимает с начала.", lessons: ["m4-l13"], tasks: [12],
+      id: "fifo-queue", title: "Очередь партий: задание 12", note: "При методе «первым поступил — первым выбыл» (FIFO) партии выстраиваются в очередь. Каждый отпуск снимает с начала.", lessons: ["m4-l13"], tasks: [12],
       init: () => ({ step: 0 }),
       on(s, a) { if (a === "reset") return { step: 0 }; return { step: Math.min(s.step + 1, FF.ops.length) }; },
       render(s) {
@@ -97,7 +97,7 @@ window.VIZ = (function () {
       },
     },
     {
-      id: "months-bar", title: "Сколько месяцев считать", note: "Выбери месяц принятия и правило из условия. Числа как у объекта ОС 2 из задания 13: 800 000 руб., норма 0,4.", lessons: ["m5-l04", "m5-l07"], tasks: [13],
+      id: "months-bar", title: "Сколько месяцев считать", note: "Выбери месяц принятия и правило из условия. Числа как у второго объекта основных средств из задания 13: 800 000 руб., норма 0,4.", lessons: ["m5-l04", "m5-l07"], tasks: [13],
       init: () => ({ m: 3, next: false }),
       on(s, a, v) { if (a === "m") return { ...s, m: +v }; if (a === "rule") return { ...s, next: v === "next" }; return s; },
       render(s) {
@@ -118,7 +118,7 @@ window.VIZ = (function () {
           { t: "Поставщики", side: "К", open: p.kz, add: [["Закупки", p.purch]], sub: [], end: p.kzEnd, pay: Case.sup, payL: "Оплачено поставщикам" },
           { t: "Покупатели", side: "Д", open: p.dz, add: [["Выручка", Case.rev]], sub: [], end: p.dzEnd, pay: Case.buyers, payL: "Поступило от покупателей" },
           { t: "Налог на прибыль", side: "К", open: p.np, add: [["Начислено", p.tax]], sub: [], end: p.taxEnd, pay: Case.taxPaid, payL: "Уплачено в бюджет" },
-          { t: "Зарплата", side: "К", open: 0, add: [["Начислено", p.fot]], sub: [["Удержан НДФЛ", Case.ndfl]], end: p.wageEnd, pay: Case.wages, payL: "Выплачено работникам" },
+          { t: "Зарплата", side: "К", open: 0, add: [["Начислено", p.fot]], sub: [["Удержан налог на доходы физических лиц (НДФЛ)", Case.ndfl]], end: p.wageEnd, pay: Case.wages, payL: "Выплачено работникам" },
         ], x = A[s.a], inc = (rows) => rows.map(([l, v]) => `<div><span>${l}</span><b>${n(v)}</b></div>`).join(""), paid = s.show ? `<div class="pay"><span>${x.payL}</span><b>${n(x.pay)}</b></div>` : `<div class="pay q"><span>${x.payL}</span><b>?</b></div>`;
         const openRow = `<div class="sal"><span>Сальдо на начало</span><b>${n(x.open)}</b></div>`, endRow = `<div class="sal"><span>Сальдо на конец</span><b>${n(x.end)}</b></div>`;
         const inSide = `${openRow}${inc(x.add)}${endRow.replace("sal", "sal end")}`, outSide = `${inc(x.sub)}${paid}`;
@@ -144,7 +144,7 @@ window.VIZ = (function () {
       init: () => ({}), on: (s) => s,
       render() {
         const S = Case.start, E = Case.end, max = 256000, col = (items) => `<div class="vz-stack2">${items.map(([v, c, t]) => `<div class="vz-block ${c}" style="height:${((v / max) * 100).toFixed(2)}%"><span>${t}<br>${n(v)}</span></div>`).join("")}</div>`;
-        const date = (t, d) => `<div class="vz-date"><div class="vz-date-cols">${col([[d.vna, "c-green", "ВНА"], [d.oa, "c-orange", "ОА"]])}${col([[d.sk, "c-violet", "Капитал"], [d.ko, "c-pink", "КО"]])}</div><b>${t}</b><span>Валюта ${n(d.total)}</span></div>`;
+        const date = (t, d) => `<div class="vz-date"><div class="vz-date-cols">${col([[d.vna, "c-green", "Внеоборотные<br>активы"], [d.oa, "c-orange", "Оборотные<br>активы"]])}${col([[d.sk, "c-violet", "Капитал"], [d.ko, "c-pink", "Краткосрочные<br>обязательства"]])}</div><b>${t}</b><span>Валюта ${n(d.total)}</span></div>`;
         return `<div class="vz-dates">${date("Начало года", S)}${date("Конец года", E)}</div>`;
       },
     },
@@ -154,19 +154,19 @@ window.VIZ = (function () {
       on(s, a) { if (a === "reset") return { i: 0 }; return { i: Math.min(s.i + 1, 3) }; },
       render(s) {
         const steps = [{ t: "1 января", uk: 8000000, nr: 2100000, d: "" }, { t: "Чистая прибыль +1 900 000", uk: 8000000, nr: 4000000, d: "Итог вырос." }, { t: "Перенос в уставный капитал 1 500 000", uk: 9500000, nr: 2500000, d: "Итог не изменился: сумма переехала внутри капитала." }, { t: "Дивиденды −800 000", uk: 9500000, nr: 1700000, d: "Итог уменьшился." }], x = steps[s.i], max = 12500000;
-        return `<div class="vz-verdict on"><b>${x.t}.</b> ${x.d}</div><div class="vz-bar tall">${bar("uk", (x.uk / max) * 100, "c-violet", `УК ${n(x.uk)}`)}${bar("nr", (x.nr / max) * 100, "c-green", `НРП ${n(x.nr)}`)}</div><div class="vz-kpis"><div><span class="dots">${n(x.uk + x.nr)}</span><small>собственный капитал, руб.</small></div></div>
+        return `<div class="vz-verdict on"><b>${x.t}.</b> ${x.d}</div><div class="vz-bar tall">${bar("uk", (x.uk / max) * 100, "c-violet", `Уставный капитал ${n(x.uk)}`)}${bar("nr", (x.nr / max) * 100, "c-green", `Нераспределённая прибыль ${n(x.nr)}`)}</div><div class="vz-kpis"><div><span class="dots">${n(x.uk + x.nr)}</span><small>собственный капитал, руб.</small></div></div>
         <div class="vz-btns">${s.i < 3 ? btn("next", "Следующая операция", "ink") : `<span class="tag lime">На 31 декабря 11 200 000 руб.</span>`}<button class="pill ghost" data-vact="reset">Сначала</button></div>`;
       },
     },
     {
-      id: "loan-timeline", title: "Кредит в балансе и ОФР: задание 15", note: "Двигай, сколько месяцев в году объект строился. Пока строится, проценты идут в стоимость объекта, после ввода в ОФР. В задании 15 это все 10 месяцев.", lessons: ["m6-l09", "m6-l07"], tasks: [15],
+      id: "loan-timeline", title: "Кредит в балансе и отчёте о финансовых результатах (ОФР): задание 15", note: "Двигай, сколько месяцев в году объект строился. Пока строится, проценты идут в стоимость объекта, после ввода — в отчёт о финансовых результатах. В задании 15 это все 10 месяцев.", lessons: ["m6-l09", "m6-l07"], tasks: [15],
       init: () => ({ m: 10 }), on(s, a, v) { return a === "m" ? { m: +v } : s; },
       render(s) {
         const amt = 120000000, rep = 24000000, mi = (amt * 0.12) / 12, intr = mi * 10, cap = mi * s.m, pl = intr - cap, max = amt + intr;
-        return `<div class="vz-bar tall">${bar("v", (rep / max) * 100, "c-orange", `V: долг ${n(rep / 1e6)} млн`)}${bar("iv", ((amt - rep) / max) * 100, "c-blue", `IV: долг ${n((amt - rep) / 1e6)} млн`)}${bar("int", (intr / max) * 100, "c-pink", `V: % ${n(intr / 1e6)} млн`)}</div>
+        return `<div class="vz-bar tall">${bar("v", (rep / max) * 100, "c-orange", `V: долг ${n(rep / 1e6)} млн`)}${bar("iv", ((amt - rep) / max) * 100, "c-blue", `IV: долг ${n((amt - rep) / 1e6)} млн`)}${bar("int", (intr / max) * 100, "c-pink", `V: проценты ${n(intr / 1e6)} млн`)}</div>
         <p class="vz-formula small">Раздел V: ${n(rep)} + ${n(intr)} = ${n(rep + intr)} руб.</p>
         <label class="vz-range">Объект строился в этом году, месяцев: <b>${s.m}</b><input type="range" min="0" max="10" step="1" value="${s.m}" data-vinp="m"></label>
-        <div class="vz-kpis"><div><span class="dots">${n(cap / 1e6)}</span><small>млн в стоимость объекта</small></div><div><span class="dots">${n(pl / 1e6)}</span><small>млн в ОФР, проценты к уплате</small></div></div>`;
+        <div class="vz-kpis"><div><span class="dots">${n(cap / 1e6)}</span><small>млн в стоимость объекта</small></div><div><span class="dots">${n(pl / 1e6)}</span><small>млн в отчёте о финансовых результатах, проценты к уплате</small></div></div>`;
       },
     },
     {
@@ -184,7 +184,7 @@ window.VIZ = (function () {
       init: () => ({ on: {}, check: false }),
       on(s, a, v) { if (a === "row") { const on = { ...s.on }; on[v] = !on[v]; return { on, check: false }; } if (a === "check") return { ...s, check: true }; if (a === "reset") return this.init(); return s; },
       render(s) {
-        const R = [["Партия товара 360 000 (в т.ч. НДС 20 %)", 300000, true, "НДС не входит: 360 000 / 1,2 = 300 000."], ["Доставка 64 800 (в т.ч. НДС 20 %)", 54000, true, "Без доставки товара нет на месте: 64 800 / 1,2 = 54 000."], ["Аванс поставщику 120 000", 120000, false, "Это расчёты, а не затрата."], ["Оплата перевозчику 60 000", 60000, false, "Расчёты за уже учтённую доставку."], ["Долг поставщику 240 000", 240000, false, "Остаток расчётов."], ["Хранение на складе 55 000", 55000, false, "Расход периода."], ["Реклама 48 000", 48000, false, "Расход на продажу."]];
+        const R = [["Партия товара 360 000, в том числе налог на добавленную стоимость (НДС) 20 %", 300000, true, "Налог на добавленную стоимость (НДС) не входит: 360 000 / 1,2 = 300 000."], ["Доставка 64 800, в том числе налог на добавленную стоимость (НДС) 20 %", 54000, true, "Без доставки товара нет на месте: 64 800 / 1,2 = 54 000."], ["Аванс поставщику 120 000", 120000, false, "Это расчёты, а не затрата."], ["Оплата перевозчику 60 000", 60000, false, "Расчёты за уже учтённую доставку."], ["Долг поставщику 240 000", 240000, false, "Остаток расчётов."], ["Хранение на складе 55 000", 55000, false, "Расход периода."], ["Реклама 48 000", 48000, false, "Расход на продажу."]];
         const sum = R.reduce((a, r, i) => a + (s.on[i] ? r[1] : 0), 0), right = R.every((r, i) => !!s.on[i] === r[2]);
         return `<div class="vz-rows">${R.map((r, i) => `<button class="vz-row ${s.on[i] ? "on" : ""} ${s.check ? (!!s.on[i] === r[2] ? "ok" : "bad") : ""}" data-vact="row" data-v="${i}"><i></i><span>${r[0]}${s.check ? `<small>${r[3]}</small>` : ""}</span><b>${s.on[i] ? n(r[1]) : ""}</b></button>`).join("")}</div>
         <div class="vz-kpis"><div><span class="dots">${n(sum)}</span><small>себестоимость, руб.</small></div></div>
@@ -197,7 +197,7 @@ window.VIZ = (function () {
       init: () => ({}), on: (s) => s,
       render() {
         const dio = 23.68, dso = 40.75, dpo = 61.47, oc = dio + dso, max = 70, row = (l, a, b, c, v) => `<div class="vz-wf"><span class="vz-wf-l">${l}</span><div class="vz-track"><div class="vz-float ${c}" style="margin-left:${(a / max) * 100}%;width:${((b - a) / max) * 100}%"></div></div><span class="vz-wf-v">${v}</span></div>`;
-        return `<div class="vz-wfall">${row("Запасы, DIO", 0, dio, "c-green", dec(dio))}${row("Дебиторка, DSO", dio, oc, "c-orange", dec(dso))}${row("Кредиторка, DPO", 0, dpo, "c-pink", dec(dpo))}</div><p class="vz-formula small">Операционный цикл ${dec(dio)} + ${dec(dso)} = ${dec(oc)} дня. Финансовый цикл ${dec(oc)} − ${dec(dpo)} = ${dec(oc - dpo)} дня.</p>`;
+        return `<div class="vz-wfall">${row("Период оборота запасов (DIO)", 0, dio, "c-green", dec(dio))}${row("Период оборота дебиторской задолженности (DSO)", dio, oc, "c-orange", dec(dso))}${row("Период оборота кредиторской задолженности (DPO)", 0, dpo, "c-pink", dec(dpo))}</div><p class="vz-formula small">Операционный цикл ${dec(dio)} + ${dec(dso)} = ${dec(oc)} дня. Финансовый цикл ${dec(oc)} − ${dec(dpo)} = ${dec(oc - dpo)} дня.</p>`;
       },
     },
   ];

@@ -1368,3 +1368,6 @@ body.calc-on .calc-btn{background:var(--ink);color:var(--on-ink)}
 .theme-btn .i-sun{display:none}
 :root[data-theme="dark"] .theme-btn .i-sun{display:block}:root[data-theme="dark"] .theme-btn .i-moon{display:none}
 body{transition:background-color .25s var(--ease),color .25s var(--ease)}
+
+/* Темы заданий стали длиннее (полные названия вместо сокращений): тег темы переносится по словам */
+.exam-inline-head .tag{white-space:normal;border-radius:12px;max-width:100%}

@@ -58,7 +58,7 @@
   function viewKRHome() {
     const ready = krReadiness(), left = daysLeft(), nx = krNext(), done = KT.filter((t) => stepDone(t.n)).length, leak = KT.reduce((a, t) => a + t.v.filter((_, vi) => leakOk(t.n, vi)).length, 0), leakAll = KT.reduce((a, t) => a + t.v.length, 0), errs = mistakes().length;
     const last = krM().history[krM().history.length - 1];
-    const headline = left == null ? "Контрольная по финучёту" : left > 0 ? `До контрольной ${left} ${plural(left, "день", "дня", "дней")}` : left === 0 ? "Контрольная сегодня" : "Контрольная по финучёту";
+    const headline = left == null ? "Контрольная по финансовому учёту" : left > 0 ? `До контрольной ${left} ${plural(left, "день", "дня", "дней")}` : left === 0 ? "Контрольная сегодня" : "Контрольная по финансовому учёту";
     const FL = LESSONS.filter((l) => partOf(l.mod) === "fin"), FM = MODS.filter((m) => partOf(m) === "fin");
     const nextL = nx.link.startsWith("l/") ? LMAP[nx.link.slice(2)] : (lessonsOf(nx.n || 1)[0] || FL.find((l) => lessonState(l) !== "done"));
     const pillPos = FL.length && nextL && FL.includes(nextL) ? ((FL.indexOf(nextL) + 0.5) / FL.length) * 100 : 50;

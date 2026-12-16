@@ -2,7 +2,7 @@
   "use strict";
   const MODS = (window.CONTENT && window.CONTENT.modules) || [], EX = window.EXAM, G = window.GEN, TASKS = EX.tasks;
   const COLORS = { m1: "#3FB568", m2: "#6E9BE8", m3: "#F4902F", m4: "#F0558C", m5: "#B23FA3", m6: "#EC7558", m7: "#8EBB2C", m8: "#6FA7B8", m9: "#B23FA3", m10: "#6E9BE8", m11: "#F4802B", m12: "#2C9F57" };
-  const SHORT = { m1: "Основы", m2: "Объекты и отчёты", m3: "Техника учёта", m4: "Операционка", m5: "ОС и НМА", m6: "Вложения и займы", m7: "Результат", m8: "Анализ", m9: "Затраты", m10: "Калькулирование", m11: "CVP и решения", m12: "Бюджеты" };
+  const SHORT = { m1: "Основы", m2: "Объекты и отчёты", m3: "Техника учёта", m4: "Операционный цикл", m5: "Внеоборотные активы", m6: "Вложения и займы", m7: "Результат", m8: "Анализ", m9: "Затраты", m10: "Калькулирование", m11: "«Затраты — объём — прибыль» и решения", m12: "Бюджеты" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const app = $("#app");
   const ICON = {
@@ -262,7 +262,7 @@
   const caseTWide = () => (window.TACC ? window.TACC.caseBlock(G.solveCase(G.CASE_BASE)) : "");
   function renderCase(open) {
     const c = EX.caseSteps;
-    const parts = [["open", "Шаг 1. Из ОСВ в баланс на начало года", c.open], ["ops", "Шаг 2. Разбор всех операций", c.ops], ["tacc", "Шаг 3. Все операции на Т-счетах: от ОСВ до баланса", caseTOut ? `<p>Все счета задачи с сальдо на начало, операциями года и сальдо на конец показаны ниже под разбором, на всю ширину страницы.</p><button class="pill" data-act="scroll-tcase">К схеме на Т-счетах</button>` : [{ t: "tcase" }]], ["pl", "Шаг 4. Отчёт о финансовых результатах", c.pl], ["cf", "Шаг 5. Отчёт о движении денежных средств", c.cf], ["bs", "Шаг 6. Баланс на конец года и сверка", c.bs]], opens = String(open).split("+");
+    const parts = [["open", "Шаг 1. Из оборотно-сальдовой ведомости (ОСВ) в баланс на начало года", c.open], ["ops", "Шаг 2. Разбор всех операций", c.ops], ["tacc", "Шаг 3. Все операции на Т-счетах: от оборотно-сальдовой ведомости (ОСВ) до баланса", caseTOut ? `<p>Все счета задачи с сальдо на начало, операциями года и сальдо на конец показаны ниже под разбором, на всю ширину страницы.</p><button class="pill" data-act="scroll-tcase">К схеме на Т-счетах</button>` : [{ t: "tcase" }]], ["pl", "Шаг 4. Отчёт о финансовых результатах", c.pl], ["cf", "Шаг 5. Отчёт о движении денежных средств", c.cf], ["bs", "Шаг 6. Баланс на конец года и сверка", c.bs]], opens = String(open).split("+");
     return `<div class="case-steps">${parts.map(([k, title, body]) => `<details class="case-step"${opens.includes(k) ? " open" : ""}><summary>${title}</summary><div class="blocks">${typeof body === "string" ? body : renderBlocks(body)}</div></details>`).join("")}</div>`;
   }
 
@@ -438,7 +438,7 @@
   const crumbs = (items) => `<nav class="crumbs">${items.map(([h, t], i) => (h ? `<a href="#/${h}">${esc(t)}</a>` : `<b style="font-weight:450;color:var(--ink)">${esc(t)}</b>`) + (i < items.length - 1 ? "<span>/</span>" : "")).join("")}</nav>`;
 
   /* ---------- План ---------- */
-  const GROUPS = [{ t: "Сквозная задача 18–22", ns: [18, 19, 20, 21, 22], m: 45, link: "exam/18" }, { t: "ОДДС и ОФР, задания 10 и 17", ns: [10, 17], m: 16, link: "exam/10" }, { t: "Уравнение и капитал, задания 7, 8, 16", ns: [7, 8, 16], m: 14, link: "exam/7" }, { t: "Запасы, задания 11 и 12", ns: [11, 12], m: 12, link: "exam/11" }, { t: "Основные средства, задание 13", ns: [13], m: 8, link: "exam/13" }, { t: "Вложения и кредит, задания 14 и 15", ns: [14, 15], m: 12, link: "exam/14" }, { t: "Тестовая часть, задания 1–6 и 9", ns: [1, 2, 3, 4, 5, 6, 9], m: 14, link: "exam/1" }];
+  const GROUPS = [{ t: "Сквозная задача 18–22", ns: [18, 19, 20, 21, 22], m: 45, link: "exam/18" }, { t: "Отчёт о движении денежных средств (ОДДС) и отчёт о финансовых результатах (ОФР), задания 10 и 17", ns: [10, 17], m: 16, link: "exam/10" }, { t: "Уравнение и капитал, задания 7, 8, 16", ns: [7, 8, 16], m: 14, link: "exam/7" }, { t: "Запасы, задания 11 и 12", ns: [11, 12], m: 12, link: "exam/11" }, { t: "Основные средства, задание 13", ns: [13], m: 8, link: "exam/13" }, { t: "Вложения и кредит, задания 14 и 15", ns: [14, 15], m: 12, link: "exam/14" }, { t: "Тестовая часть, задания 1–6 и 9", ns: [1, 2, 3, 4, 5, 6, 9], m: 14, link: "exam/1" }];
   function planItems() {
     const out = [], used = new Set(), fast = S.planMode === "fast";
     const examItem = (g) => { const solved = g.ns.filter((n) => isOk(`exam.${n}`)).length; return { kind: "exam", title: g.t, min: g.m, link: g.link, state: solved === g.ns.length ? "done" : solved ? "part" : "new" }; };
@@ -574,7 +574,7 @@
     const nextL = next && next.l ? next.l : LESSONS.find((l) => lessonState(l) !== "done");
     const pillPos = LESSONS.length && nextL ? ((nextL.idx + 0.5) / LESSONS.length) * 100 : 50;
     const bars = TASKS.map((t) => { const m = taskMastery(t.n), lv = m >= 0.67 ? "l3" : m >= 0.34 ? "l2" : m > 0 ? "l1" : ""; return `<a href="#/exam/${t.n}" class="${lv}" title="Задание ${t.n}: ${esc(t.topic)}" aria-label="Задание ${t.n}">${"<i></i>".repeat(8)}</a>`; }).join("");
-    const headline = left == null ? "Контрольная по финучёту" : left > 0 ? `До контрольной ${left} ${plural(left, "день", "дня", "дней")}` : left === 0 ? "Контрольная сегодня" : "Контрольная позади";
+    const headline = left == null ? "Контрольная по финансовому учёту" : left > 0 ? `До контрольной ${left} ${plural(left, "день", "дня", "дней")}` : left === 0 ? "Контрольная сегодня" : "Контрольная позади";
     const ticks = 41, nowTick = left == null ? -1 : Math.max(0, Math.min(ticks - 1, ticks - 1 - Math.min(left, ticks - 1)));
     const ruler = Array.from({ length: ticks }, (_, i) => `<i class="${i === nowTick ? "now" : ""}"></i>`).join("");
     const labels = MODS.map((m) => `<span style="flex:${(m.lessons || []).length || 0.01} 1 0">${esc(SHORT[m.id] || m.title)}</span>`).join("");
@@ -614,7 +614,7 @@
       ${toolCard("plan", "План подготовки", dpActive() ? `Что делать каждый день до ${dpDate(DP.exam, { day: "numeric", month: "long" })}: уроки, задания контрольной и два варианта на время.` : "Расписание по дням от даты контрольной: сначала то, что даёт больше всего заданий.", "#6E9BE8", dpActive() ? "По дням" : "")}
       ${MU ? toolCard("mu", "Правила и баллы", "Формат по методичке: 80 минут, 100 баллов, критерии развёрнутого ответа и чек-лист тем со ссылками на уроки.", "#F4802B", "Методичка") : ""}
       ${AN ? toolCard("train/analysis", "Развёрнутый ответ на 8 баллов", "Анализ отчётности и письменный вывод: расчёт, что повлияло, вывод и рекомендация.", "#2C9F57", "8 баллов") : ""}
-      ${toolCard("reports", "Собери отчёты сам", "Те же бланки баланса и ОФР, что на контрольной, с проверкой каждой строки.", "#F4802B", "Задания 18–22")}
+      ${toolCard("reports", "Собери отчёты сам", "Те же бланки баланса и отчёта о финансовых результатах (ОФР), что на контрольной, с проверкой каждой строки.", "#F4802B", "Задания 18–22")}
       ${toolCard("variants", "Варианты контрольной", `${BK.VARIANTS} готовых вариантов на 22 задания: на время, с проверкой или на бумаге.`, "#F0558C", "Как настоящая")}
       ${toolCard("bank", "Банк заданий", `${BK.total} похожих заданий по каждому типу из контрольной с разбором.`, "#3FB568", "")}
       ${toolCard("schemes", "Схемы", `${SCHEMES.length} схем, чтобы проще запомнить связи и правила.`, "#B23FA3", "")}
@@ -635,7 +635,7 @@
   const theoryParts = (big) => {
     const fin = MODS.filter((m) => partOf(m) === "fin"), mg = MODS.filter((m) => partOf(m) === "mgmt"), H = big ? "h-lg" : "h-md";
     return `<div class="sechead part-head"><div><span class="tag">Темы 1–4 курса · к контрольной и экзамену</span><h2 class="${H}" style="margin-top:6px">Финансовый учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Объекты учёта, двойная запись, операции, отчётность и её анализ. Задания по этой части будут и на экзамене, а управленческий учёт на ней строится.</p></div><a class="pill" href="#/k">Подготовка к контрольной</a></div><div class="mod-grid">${fin.map(modCard).join("")}</div>
-    <div class="sechead part-head"><div><span class="tag lime">Темы 5–7 курса · к экзамену</span><h2 class="${H}" style="margin-top:6px">Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Затраты и калькулирование себестоимости, CVP-анализ и операционные решения, бюджетирование и анализ отклонений. На экзамене вместе с финансовым учётом; в уроках есть ссылки на нужные темы финансового учёта.</p></div><a class="pill" href="#/e">Подготовка к экзамену</a></div><div class="mod-grid">${mg.map(modCard).join("") || '<div class="empty">Модули готовятся.</div>'}</div>`;
+    <div class="sechead part-head"><div><span class="tag lime">Темы 5–7 курса · к экзамену</span><h2 class="${H}" style="margin-top:6px">Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Затраты и калькулирование себестоимости, анализ «затраты — объём — прибыль» (CVP) и операционные решения, бюджетирование и анализ отклонений. На экзамене вместе с финансовым учётом; в уроках есть ссылки на нужные темы финансового учёта.</p></div><a class="pill" href="#/e">Подготовка к экзамену</a></div><div class="mod-grid">${mg.map(modCard).join("") || '<div class="empty">Модули готовятся.</div>'}</div>`;
   };
   function viewTheory() {
     return `${crumbs([["", "Главная"], ["", "Теория"]])}<div class="pagehead"><div><h1 class="h-xl">Теория</h1><p class="muted" style="margin-top:10px;max-width:62ch">Два раздела: финансовый учёт (контрольная и экзамен) и управленческий учёт (экзамен). Каждый урок идёт по схеме: порция теории с примерами, затем сразу мини-задания. Правильные ответы двигают прогресс, неверные попадают в работу над ошибками.</p></div></div>${theoryParts(true)}`;
@@ -750,7 +750,7 @@
     const t = TASKS[n - 1], st = S.quiz[`exam.${n}`], ls = LINKS[n] || [], shown = st != null;
     const photoCl = { ok: "ok", bad: "bad", warn: "warn" }[t.photo.verdict] || "", pen = { ok: "✓", bad: "!", warn: "?" }[t.photo.verdict] || "–";
     caseTOut = !!t.isCase; const solHTML = renderBlocks(t.sol); caseTOut = false;
-    const tWide = t.isCase && window.TACC ? `<section id="sol-t" class="sol-t"${shown ? "" : " hidden"}>${n === 18 || n === 19 ? caseTWide() : `<details class="case-step"><summary>Вся задача на Т-счетах: от ОСВ до баланса</summary><div class="blocks">${caseTWide()}</div></details>`}</section>` : "";
+    const tWide = t.isCase && window.TACC ? `<section id="sol-t" class="sol-t"${shown ? "" : " hidden"}>${n === 18 || n === 19 ? caseTWide() : `<details class="case-step"><summary>Вся задача на Т-счетах: от оборотно-сальдовой ведомости (ОСВ) до баланса</summary><div class="blocks">${caseTWide()}</div></details>`}</section>` : "";
     return `<div class="exam-layout"><div id="exam-main">
       ${t.isCase ? cwsOpen(renderBlocks(t.cond.slice(0, -1)), "Данные сквозной задачи 18–22", n === 18) : ""}<div class="paper"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h2 class="h-sm">${t.isCase ? "Вопрос" : "Условие"}</h2><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="tag">${esc(t.kind)}</span>${PTS(n) ? `<span class="tag lime">${ptsWord(PTS(n))}</span>` : ""}</span></div><div class="blocks">${renderBlocks(t.isCase ? t.cond.slice(-1) : t.cond)}</div>${t.recog ? `<p class="tiny faint" style="margin-top:12px">${esc(t.recog)}</p>` : ""}</div>
       <div class="check" id="exam-try"><div class="check-head"><span class="ring"></span><h3>Реши сам</h3></div>${quizHTML(`exam.${n}`, t.quiz, { noBadge: false })}</div>
@@ -836,7 +836,7 @@
   }
 
   /* ---------- Отчёты: рабочее место (условие рядом с бланком, вкладки, подсказки к строкам) ---------- */
-  const RP_FORMS = [["pl", "ОФР"], ["cf", "ОДДС"], ["bs", "Баланс"]];
+  const RP_FORMS = [["pl", "Отчёт о финансовых результатах"], ["cf", "Отчёт о движении денежных средств"], ["bs", "Баланс"]];
   const RP = { F: null, key: "", fk: "pl", by: {}, opKeys: [], focus: null, calcOpen: {}, col: 1 };
   const rpLearn = () => S.forms.mode !== "exam";
   const rpData = () => (S.forms[RP.key] = S.forms[RP.key] || {});
@@ -884,7 +884,7 @@
     RP.fk = S.forms.tab;
     const cond = isBase ? EX.tasks[17].cond.slice(0, -1) : G.caseCond(RP.p, RP.s);
     return `${crumbs([["", "Главная"], ["sim", "Тренажёр"], ["", "Отчёты"]])}
-    <div class="rp-head"><div><h1 class="h-lg">Собери отчёты сам</h1><p class="muted small" style="margin-top:6px">Полные бланки баланса, ОФР и ОДДС: тренировка к заданиям 19–25. Порядок: ОФР, ОДДС, потом баланс.</p></div>
+    <div class="rp-head"><div><h1 class="h-lg">Собери отчёты сам</h1><p class="muted small" style="margin-top:6px">Полные бланки баланса, отчёта о финансовых результатах (ОФР) и отчёта о движении денежных средств (ОДДС): тренировка к заданиям 19–25. Порядок: отчёт о финансовых результатах, отчёт о движении денежных средств, потом баланс.</p></div>
       <div class="rp-tools"><div class="seg rp-seg" role="group" aria-label="Задача"><button class="${isBase ? "on" : ""}" data-act="form-base">Учебная задача</button><button class="${isBase ? "" : "on"}" data-act="form-new">${isBase ? "Новые числа" : "Другие числа"}</button></div>
       <div class="seg rp-seg" role="group" aria-label="Режим"><button class="${learn ? "on" : ""}" data-act="rp-mode" data-mode="learn" aria-pressed="${learn}">С подсказками</button><button class="${learn ? "" : "on"}" data-act="rp-mode" data-mode="exam" aria-pressed="${!learn}">Как на контрольной</button></div></div></div>
     <div class="rp rp-host ${learn ? "learn" : "exam"}" id="rp">
@@ -1085,7 +1085,7 @@
     "m6-l14": { topic: 1, rows: [["bs", ["uk", "nrp", "sk"]]] },
     "m7-l04": { topic: 1, rows: [["pl", ["tax", "net"]], ["cf", ["taxPaid"]]] },
   };
-  const RP_NAMES = { pl: "ОФР", cf: "ОДДС", bs: "Баланс" };
+  const RP_NAMES = { pl: "Отчёт о финансовых результатах", cf: "Отчёт о движении денежных средств", bs: "Баланс" };
   function rpMiniItems(spec) {
     return spec.rows.map(([fk, keys, cols]) => {
       const f = RP.F[fk], all = keys === "*", list = (all ? f.rows.filter((r) => r.k).map((r) => r.k) : keys).map((x) => { const [k, c] = x.split("@"); return { k, cols: c ? c.split("").map(Number) : cols || f.cols.map((_, i) => i) }; });
@@ -1117,7 +1117,7 @@
         : `<tr class="rp-row${x.r.sum ? " sum" : ""}" data-fk="${fk}" data-ri="${x.ri}"><td class="rp-code">${esc(x.r.code || "")}</td><td class="rp-label"><span>${esc(x.r.l)}</span><button class="rp-q" data-act="rp-q" tabindex="-1" aria-label="Подсказка: ${esc(x.r.l)}">?</button></td>${used.map((ci) => x.cols.includes(ci) ? rpCell(fk, f, x.r, x.ri, ci, d, true) : `<td class="r rp-cell"><span class="faint">—</span></td>`).join("")}</tr>`).join("");
       return `<div class="rp-mini-h"><b>${RP_NAMES[fk]}</b><span class="tiny faint">${esc(f.title)}, тыс. руб.</span></div><div class="statement rp-table"><table><thead><tr><th class="rp-code">Код</th><th>Показатель</th>${used.map((ci) => `<th class="r">${esc(f.cols[ci])}</th>`).join("")}</tr></thead><tbody>${rowsHTML}</tbody></table></div>`;
     }).join("");
-    return `<div class="section" id="sec-rp"><h2>Строки в отчётах</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Учебная сквозная задача: баланс, ОФР и ОДДС одной компании. Посчитай строки по теме урока: встань в ячейку, и появится подсказка. Ответы сохраняются в «Собери отчёты сам».</p>
+    return `<div class="section" id="sec-rp"><h2>Строки в отчётах</h2><p class="muted" style="margin:-8px 0 14px;max-width:62ch">Учебная сквозная задача: баланс, отчёт о финансовых результатах (ОФР) и отчёт о движении денежных средств (ОДДС) одной компании. Посчитай строки по теме урока: встань в ячейку, и появится подсказка. Ответы сохраняются в «Собери отчёты сам».</p>
       <div class="rp-host rp-mini" data-lesson="${lid}">${condHTML}${tables}
       <div class="rp-actions"><button class="pill ink" data-act="rp-mcheck">Проверить</button><a class="pill" href="#/reports" data-act="rp-open" data-fk="${blocks[0].fk}">Собрать отчёты целиком ${ICON.next}</a><span class="tiny muted rp-mstat">${rpMiniStatText(lid)}</span></div>
       <div class="fb-slot rp-mfb"></div><p class="rp-keys tiny faint">Enter — проверить ячейку: если неверно, курсор останется в ней с подсказкой; если верно, перейдёт дальше. Стрелка ↓ — дальше без проверки. Считать можно прямо в ячейке: 45000+350000−52000. Σ сложит строки отчёта.</p></div></div>`;
@@ -1176,7 +1176,7 @@
     <div class="main-grid" style="margin-bottom:16px;grid-template-columns:1.3fr 1fr 1fr">
       <a class="mesh mesh-magenta hero-mini" href="#/train/${big.id}"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><h2 class="h-md">${big.title}</h2><span class="tag lime">Задания 18–22</span></div><span class="dots" style="font-size:52px">${bigStat ? bigStat.ok : 0}</span><span class="small">${big.desc}</span></a>
       <a class="mesh mesh-orange hero-mini" href="#/cards"><h2 class="h-md">Карточки</h2><span class="dots" style="font-size:52px">${cards}</span><span class="small">Термины и правила на повторение</span></a>
-      <a class="mesh mesh-blue hero-mini" href="#/reports"><h2 class="h-md">Бланки отчётов</h2><span class="dots" style="font-size:52px">3</span><span class="small">Баланс, ОФР и ОДДС с проверкой строк</span></a>
+      <a class="mesh mesh-blue hero-mini" href="#/reports"><h2 class="h-md">Бланки отчётов</h2><span class="dots" style="font-size:52px">3</span><span class="small">Баланс, отчёт о финансовых результатах и отчёт о движении денежных средств с проверкой строк</span></a>
     </div>
     <div class="tr-grid">${AN && MU ? `<a class="tr" href="#/train/analysis"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag lime">8 баллов</span>${S.train.analysis ? `<span class="small muted">решено ${S.train.analysis.ok}</span>` : ""}</div><h3>Развёрнутый ответ</h3><p>Анализ отчётности и письменный вывод, как в задании IV типа из методички.</p></a>` : ""}${G.LIST.slice(1).map((g) => { const t = S.train[g.id]; return `<a class="tr" href="#/train/${g.id}"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag lime">Задание ${g.tasks}</span>${t ? `<span class="small muted">${t.ok} из ${t.total}</span>` : ""}</div><h3>${g.title}</h3><p>${g.desc}</p></a>`; }).join("")}<a class="tr" href="#/mistakes"><span class="tag" style="align-self:flex-start">Твои ошибки</span><h3>Работа над ошибками</h3><p>Всё, что решено неверно, пока не исправишь.</p></a></div>`;
   }
@@ -1354,14 +1354,14 @@
 
   /* ---------- Шпаргалка ---------- */
   const EXAM_CHEAT = [
-    { title: "Связи и уравнения", items: ["Активы = Капитал + Обязательства", "ΔКапитал = Доходы − Расходы − Дивиденды + Взносы", "Капитал кон = Капитал нач + Чистая прибыль − Дивиденды + Взносы", "Перенос внутри капитала итог не меняет", "Деньги кон = Деньги нач + Сальдо ТО + Сальдо ИО + Сальдо ФО"] },
-    { title: "Как найти оплату из обязательства", items: ["Оплата = Сальдо нач + Начислено − Сальдо кон", "Поступление от покупателей = ДЗ нач + Выручка − ДЗ кон", "Выплата зарплаты = Начислено − НДФЛ − Долг на конец", "Уплата налога на прибыль = Долг нач + Начислено − Долг кон"] },
-    { title: "Отчёт о финансовых результатах", items: ["Выручка − Себестоимость = Валовая прибыль", "− Коммерческие − Управленческие = Прибыль от продаж", "+ Проценты к получению − Проценты к уплате + Прочие доходы − Прочие расходы = До налогообложения", "− Налог на прибыль = Чистая прибыль", "Займы, погашение кредитов, дивиденды в ОФР не идут", "Штрафы полученные и резерв по сомнительным долгам идут в прочие"] },
-    { title: "Виды денежных потоков", items: ["Текущие: покупатели, поставщики, зарплата, налоги, уплаченные проценты", "Инвестиционные: покупка и продажа ОС и ценных бумаг, полученные проценты и дивиденды", "Финансовые: кредиты и займы, вклады, дивиденды выплаченные", "Начисления, амортизация, переоценка, резервы в ОДДС не попадают"] },
-    { title: "Запасы", items: ["Себестоимость закупки = цена без НДС + доставка без НДС", "НДС «в том числе»: сумма / 1,2 (при ставке 20 %)", "Хранение и реклама не входят", "Себестоимость продаж = Запасы нач + Закупки − Запасы кон", "FIFO: первым списываем то, что пришло первым"] },
-    { title: "Основные средства", items: ["Балансовая = Первоначальная − Накопленная амортизация", "Линейный: стоимость / СПИ", "Уменьшаемый остаток: остаток × норма; неполный год × месяцы / 12", "Месяцы считай по правилу из условия: с месяца принятия или со следующего"] },
-    { title: "Вложения, кредит, резервы", items: ["Есть рыночная цена: количество × цена на отчётную дату", "Нет котировок: остаётся прежняя балансовая стоимость", "Краткосрочные заёмные = долг на 12 месяцев + начисленные проценты", "Капитализированные проценты в ОФР не попадают", "Резервный капитал: покрытие убытков и погашение облигаций"] },
-    { title: "Определения для тестовой части", items: ["Осмотрительность: возможные расходы признаём, возможные доходы нет", "Денежные эквиваленты: краткосрочные, быстро конвертируются в известную сумму, нет риска изменения стоимости", "Рост рыночной цены своих акций в учёте компании не отражается", "Аренда офиса, коммуналка, зарплата администрации: управленческие расходы периода"] },
+    { title: "Связи и уравнения", items: ["Активы = Капитал + Обязательства", "ΔКапитал = Доходы − Расходы − Дивиденды + Взносы", "Капитал на конец = Капитал на начало + Чистая прибыль − Дивиденды + Взносы", "Перенос внутри капитала итог не меняет", "Деньги на конец = Деньги на начало + Сальдо текущих операций + Сальдо инвестиционных операций + Сальдо финансовых операций"] },
+    { title: "Как найти оплату из обязательства", items: ["Оплата = Сальдо на начало + Начислено − Сальдо на конец", "Поступление от покупателей = Дебиторская задолженность на начало + Выручка − Дебиторская задолженность на конец", "Выплата зарплаты = Начислено − Налог на доходы физических лиц (НДФЛ) − Долг на конец", "Уплата налога на прибыль = Долг на начало + Начислено − Долг на конец"] },
+    { title: "Отчёт о финансовых результатах", items: ["Выручка − Себестоимость = Валовая прибыль", "− Коммерческие − Управленческие = Прибыль от продаж", "+ Проценты к получению − Проценты к уплате + Прочие доходы − Прочие расходы = До налогообложения", "− Налог на прибыль = Чистая прибыль", "Займы, погашение кредитов, дивиденды в отчёт о финансовых результатах (ОФР) не идут", "Штрафы полученные и резерв по сомнительным долгам идут в прочие"] },
+    { title: "Виды денежных потоков", items: ["Текущие: покупатели, поставщики, зарплата, налоги, уплаченные проценты", "Инвестиционные: покупка и продажа основных средств и ценных бумаг, полученные проценты и дивиденды", "Финансовые: кредиты и займы, вклады, дивиденды выплаченные", "Начисления, амортизация, переоценка, резервы в отчёт о движении денежных средств (ОДДС) не попадают"] },
+    { title: "Запасы", items: ["Себестоимость закупки = цена без налога на добавленную стоимость (НДС) + доставка без налога на добавленную стоимость", "Налог на добавленную стоимость (НДС) «в том числе»: сумма / 1,2 (при ставке 20 %)", "Хранение и реклама не входят", "Себестоимость продаж = Запасы на начало + Закупки − Запасы на конец", "Метод «первым поступил — первым выбыл» (FIFO): первым списываем то, что пришло первым"] },
+    { title: "Основные средства", items: ["Балансовая = Первоначальная − Накопленная амортизация", "Линейный: стоимость / срок полезного использования (СПИ)", "Уменьшаемый остаток: остаток × норма; неполный год × месяцы / 12", "Месяцы считай по правилу из условия: с месяца принятия или со следующего"] },
+    { title: "Вложения, кредит, резервы", items: ["Есть рыночная цена: количество × цена на отчётную дату", "Нет котировок: остаётся прежняя балансовая стоимость", "Краткосрочные заёмные = долг на 12 месяцев + начисленные проценты", "Капитализированные проценты в отчёт о финансовых результатах (ОФР) не попадают", "Резервный капитал: покрытие убытков и погашение облигаций"] },
+    { title: "Определения для тестовой части", items: ["Осмотрительность: возможные расходы признаём, возможные доходы нет", "Денежные эквиваленты: краткосрочные, быстро конвертируются в известную сумму, нет риска изменения стоимости", "Рост рыночной цены своих акций в учёте компании не отражается", "Аренда офиса, коммунальные платежи, зарплата администрации: управленческие расходы периода"] },
   ];
   function viewCheat(mid) {
     if (mid === "ex") {
@@ -1433,7 +1433,7 @@
   function openSearch() {
     if (!searchIndex) buildIndex();
     const ov = document.createElement("div"); ov.className = "overlay"; ov.id = "ov";
-    ov.innerHTML = `<div class="modal" role="dialog" aria-label="Поиск"><input class="search" id="search-in" placeholder="Что найти: FIFO, резерв, амортизация" autocomplete="off"><div class="results" id="search-res"><p class="small muted" style="padding:14px 18px">Ищет по урокам, практикумам и заданиям контрольной.</p></div></div>`;
+    ov.innerHTML = `<div class="modal" role="dialog" aria-label="Поиск"><input class="search" id="search-in" placeholder="Что найти: средняя себестоимость, резерв, амортизация" autocomplete="off"><div class="results" id="search-res"><p class="small muted" style="padding:14px 18px">Ищет по урокам, практикумам и заданиям контрольной.</p></div></div>`;
     document.body.appendChild(ov); $("#search-in").focus();
   }
   function runSearch(q) {
@@ -1822,8 +1822,8 @@
   function aiPrompt() {
     const c = aiContext(), q = AI.q.trim(), L = [];
     const mg = c.mgmt || /^(e|ecourse|etasks|emock)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
-    L.push(mg ? "Я готовлюсь к экзамену по курсу «Финансовый и управленческий учёт». На экзамене обе части: финансовый учёт (РСБУ, баланс, ОФР, ОДДС, анализ отчётности) и управленческий (классификация затрат, калькулирование AC/DC/ABC, CVP-анализ и операционные решения, бюджетирование и анализ отклонений). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
-      : "Я готовлюсь к контрольной по финансовому и управленческому учёту (бухучёт по РСБУ; отчёты: баланс, ОФР, ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
+    L.push(mg ? "Я готовлюсь к экзамену по курсу «Финансовый и управленческий учёт». На экзамене обе части. Финансовый учёт: учёт по российским стандартам бухгалтерского учёта (РСБУ), баланс, отчёт о финансовых результатах (ОФР), отчёт о движении денежных средств (ОДДС), анализ отчётности. Управленческий учёт: классификация затрат, калькулирование по методу полного поглощения затрат (AC), методу переменных затрат (DC) и по видам деятельности (ABC), анализ «затраты — объём — прибыль» (CVP) и операционные решения, бюджетирование и анализ отклонений. Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
+      : "Я готовлюсь к контрольной по финансовому и управленческому учёту: бухгалтерский учёт по российским стандартам бухгалтерского учёта (РСБУ), отчёты — баланс, отчёт о финансовых результатах (ОФР) и отчёт о движении денежных средств (ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
     L.push(`Где я сейчас: ${c.topic}${AI.sec ? `, раздел «${AI.sec}»` : ""}.`);
     if (AI.sel) L.push(`Фрагмент из материалов:\n«${cut(AI.sel, 900)}»`);
     L.push(`Мой вопрос: ${q || (AI.sel ? "объясни этот фрагмент подробно." : "объясни эту тему подробно.")}`);
@@ -1833,7 +1833,7 @@
   const ICON_AI = '<svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
   function aiPanelHTML() {
     const c = aiContext();
-    return `<div class="ai-head"><div><h3 class="h-sm">Спросить ИИ</h3><p class="tiny muted" style="margin-top:3px">Вопрос соберётся вместе с темой страницы. Ответ откроется в новой вкладке, там можно продолжить разговор.</p></div><button class="round sm" data-act="ai-close" aria-label="Закрыть">${ICON.x}</button></div>
+    return `<div class="ai-head"><div><h3 class="h-sm">Спросить нейросеть</h3><p class="tiny muted" style="margin-top:3px">Вопрос соберётся вместе с темой страницы. Ответ откроется в новой вкладке, там можно продолжить разговор.</p></div><button class="round sm" data-act="ai-close" aria-label="Закрыть">${ICON.x}</button></div>
       <div class="ai-ctx"><span class="tag wrap">${esc(c.label)}${AI.sec ? `, ${esc(AI.sec)}` : ""}</span></div>
       ${AI.sel ? `<div class="ai-sel"><p>${esc(cut(AI.sel, 400))}</p><button class="tiny" data-act="ai-unsel">Убрать фрагмент</button></div>` : `<p class="tiny muted ai-hint">Выдели текст в уроке или задании, и он попадёт в вопрос.</p>`}
       <textarea id="ai-q" class="open-in" rows="3" placeholder="Что непонятно? Например: почему проценты по кредиту идут в стоимость объекта?" aria-label="Твой вопрос">${esc(AI.q)}</textarea>
@@ -1841,8 +1841,8 @@
       <div class="ai-go"><button class="pill ink" data-act="ai-go" data-p="claude">Спросить Claude</button><button class="pill" data-act="ai-go" data-p="chatgpt">Спросить ChatGPT</button></div>
       <div class="ai-foot"><details class="ai-prev"><summary class="tiny muted">Что уйдёт в чат</summary><pre id="ai-prev-t">${esc(aiPrompt())}</pre></details><button class="tiny ai-copy" data-act="ai-copy">${ICON.copy}Скопировать</button></div>`;
   }
-  const aiEls = () => { let f = $("#ai-fab"); if (!f) { f = document.createElement("button"); f.id = "ai-fab"; f.className = "ai-fab no-print"; f.dataset.act = "ai-open"; f.setAttribute("aria-label", "Спросить ИИ"); f.innerHTML = `<i>${ICON_AI}</i><span>Спросить ИИ</span>`; document.body.appendChild(f); const p = document.createElement("button"); p.id = "ai-pick"; p.className = "ai-pick no-print"; p.dataset.act = "ai-open-sel"; p.hidden = true; p.innerHTML = `${ICON_AI}Спросить ИИ`; p.addEventListener("mousedown", (e) => e.preventDefault()); document.body.appendChild(p); } return f; };
-  function aiOpen() { let p = $("#ai"); if (!p) { p = document.createElement("div"); p.id = "ai"; p.className = "ai-panel no-print"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Спросить ИИ"); document.body.appendChild(p); } p.innerHTML = aiPanelHTML(); $("#ai-fab").classList.add("on"); $("#ai-pick").hidden = true; const t = $("#ai-q"); if (t && matchMedia("(pointer:fine)").matches) t.focus(); }
+  const aiEls = () => { let f = $("#ai-fab"); if (!f) { f = document.createElement("button"); f.id = "ai-fab"; f.className = "ai-fab no-print"; f.dataset.act = "ai-open"; f.setAttribute("aria-label", "Спросить нейросеть"); f.innerHTML = `<i>${ICON_AI}</i><span>Спросить нейросеть</span>`; document.body.appendChild(f); const p = document.createElement("button"); p.id = "ai-pick"; p.className = "ai-pick no-print"; p.dataset.act = "ai-open-sel"; p.hidden = true; p.innerHTML = `${ICON_AI}Спросить нейросеть`; p.addEventListener("mousedown", (e) => e.preventDefault()); document.body.appendChild(p); } return f; };
+  function aiOpen() { let p = $("#ai"); if (!p) { p = document.createElement("div"); p.id = "ai"; p.className = "ai-panel no-print"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Спросить нейросеть"); document.body.appendChild(p); } p.innerHTML = aiPanelHTML(); $("#ai-fab").classList.add("on"); $("#ai-pick").hidden = true; const t = $("#ai-q"); if (t && matchMedia("(pointer:fine)").matches) t.focus(); }
   const aiClose = () => { const p = $("#ai"); if (p) p.remove(); const f = $("#ai-fab"); if (f) f.classList.remove("on"); };
   const aiPaintPrev = () => { const x = $("#ai-prev-t"); if (x) x.textContent = aiPrompt(); };
   function aiSync() { const f = aiEls(); f.hidden = aiHidden(); if (aiHidden()) { aiClose(); $("#ai-pick").hidden = true; } else if ($("#ai")) { $("#ai").innerHTML = aiPanelHTML(); } }
@@ -1870,7 +1870,7 @@
     else if (act === "ai-close") aiClose();
     else if (act === "ai-unsel") { AI.sel = ""; AI.sec = ""; aiOpen(); }
     else if (act === "ai-quick") { const add = AI_QUICK[+ac.dataset.i][1], t = $("#ai-q"); AI.q = AI.q.trim() ? `${AI.q.trim()} ${add}` : add; if (t) { t.value = AI.q; t.focus(); } aiPaintPrev(); }
-    else if (act === "ai-copy") aiCopy(aiPrompt(), "Вопрос скопирован: вставь его в любой чат с ИИ");
+    else if (act === "ai-copy") aiCopy(aiPrompt(), "Вопрос скопирован: вставь его в любой чат с нейросетью");
     else if (act === "ai-go") {
       const [base, name] = AI_URL[ac.dataset.p], p = aiPrompt(), url = `${base}?q=${encodeURIComponent(p)}`;
       if (url.length > 15000) { aiCopy(p, `Вопрос длинный: он скопирован, вставь его в ${name}`); window.open(base, "_blank", "noopener"); }

@@ -24,6 +24,8 @@ window.TACC = (function () {
     "?": { name: "", open: "dt", up: null },
   };
   const CHIP = ["А", "П", "КА", "АП", "ФР"];
+  /* На значке — тип счёта словами: сокращения в интерфейсе не показываем */
+  const CHIP_LABEL = { "А": "активный", "П": "пассивный", "КА": "контрактивный", "АП": "активно-пассивный", "ФР": "финансовый результат" };
   const other = (s) => (s === "dt" ? "kt" : "dt");
 
   function calc(a) {
@@ -47,7 +49,7 @@ window.TACC = (function () {
     const rows = [], row = (cls, l, r) => rows.push({ cls, l, r });
     if (K.up && !o.noSub && !a.noSub) row("sub", `<small>${K.up === "dt" ? '+ <span class="w">увеличение</span>' : '− <span class="w">уменьшение</span>'}</small>`, `<small>${K.up === "kt" ? '+ <span class="w">увеличение</span>' : '− <span class="w">уменьшение</span>'}</small>`);
     const hasOpen = a.open !== undefined && a.open !== null && openSide;
-    if (hasOpen) { const cell = `${mk(m.open)}<span class="lab">${esc(a.openLab || "Сн")}</span>${val(isNum(a.open) ? Math.abs(a.open) : a.open)}`; row("open", openSide === "dt" ? cell : "", openSide === "kt" ? cell : ""); }
+    if (hasOpen) { const cell = `${mk(m.open)}<span class="lab">${esc(a.openLab || "Начало")}</span>${val(isNum(a.open) ? Math.abs(a.open) : a.open)}`; row("open", openSide === "dt" ? cell : "", openSide === "kt" ? cell : ""); }
     const ent = (side) => {
       const e = a[side]; if (!e) return mk(m[side]);
       const vals = (e.v || []).map((v, i) => {
@@ -59,17 +61,17 @@ window.TACC = (function () {
     const l = ent("dt"), r = ent("kt");
     row("ent" + (l || r ? "" : " nil"), l, r);
     const turnOf = (side) => (side === "dt" ? (a.turnD !== undefined ? a.turnD : c.numeric ? c.od : null) : a.turnK !== undefined ? a.turnK : c.numeric ? c.ok : null);
-    const turn = (side) => { const v = turnOf(side); return v === null ? "" : `${side === "dt" ? mk(m.turn) : ""}<span class="lab">${esc(a.turnLab || "Об")}</span>${val(v)}`; };
+    const turn = (side) => { const v = turnOf(side); return v === null ? "" : `${side === "dt" ? mk(m.turn) : ""}<span class="lab">${esc(a.turnLab || "Оборот")}</span>${val(v)}`; };
     if (!a.noTurn && (turn("dt") || turn("kt"))) row("turn", turn("dt"), turn("kt"));
     const closeSide = a.closeSide !== undefined ? a.closeSide : c.numeric ? c.side : openSide;
     const closeVal = c.numeric ? c.close : a.close;
-    const ck = (side) => (closeSide === side && closeVal !== undefined ? `${mk(m.close)}<span class="ck"><span class="lab">Ск</span>${val(closeVal)}</span>` : "");
+    const ck = (side) => (closeSide === side && closeVal !== undefined ? `${mk(m.close)}<span class="ck"><span class="lab">Конец</span>${val(closeVal)}</span>` : "");
     if (!a.noClose) { if (closeSide) row("close", ck("dt"), ck("kt")); else rows.push({ full: `${mk(m.close)}<span>${txt(a.close || "Сальдо нет")}</span>` }); }
     const tpl = rows.map((x) => (x.cls && x.cls.startsWith("ent") ? "1fr" : "auto")).join(" ");
     const body = rows.map((x) => (x.full !== undefined ? `<div class="tt-c none">${x.full}</div>` : `<div class="tt-c dt ${x.cls}">${x.l}</div><div class="tt-c kt ${x.cls}">${x.r}</div>`)).join("");
-    const chip = CHIP.includes(a.kind) ? ` <i class="tt-kind" title="Счёт ${esc(K.name)}">${esc(a.kind)}</i>` : "";
+    const chip = CHIP.includes(a.kind) ? ` <i class="tt-kind" title="Счёт ${esc(K.name)} (${esc(a.kind)})">${esc(CHIP_LABEL[a.kind])}</i>` : "";
     const hl = a.hl || "Дебет", hr = a.hr || "Кредит";
-    return `<div class="tt"><div class="tt-h"><b>${a.num ? `<span class="tt-num">${esc(a.num)}</span> ` : ""}${txt(a.name)}${chip}</b><span class="tt-dk"><span data-s="${esc(a.hl || "Дт")}">${esc(hl)}</span><span data-s="${esc(a.hr || "Кт")}">${esc(hr)}</span></span></div><div class="tt-b" style="grid-template-rows:${tpl}">${body}</div></div>`;
+    return `<div class="tt"><div class="tt-h"><b>${a.num ? `<span class="tt-num">${esc(a.num)}</span> ` : ""}${txt(a.name)}${chip}</b><span class="tt-dk"><span data-s="${esc(a.hl || "Дебет")}">${esc(hl)}</span><span data-s="${esc(a.hr || "Кредит")}">${esc(hr)}</span></span></div><div class="tt-b" style="grid-template-rows:${tpl}">${body}</div></div>`;
   }
 
   /* Текст «Как читать схему» из тех же чисел, что на схеме */
@@ -112,14 +114,14 @@ window.TACC = (function () {
   /* Одна операция на двух счетах: дебет одного, кредит другого, одна сумма */
   const sideText = (side, acc, s) => {
     const [name, kind, why] = acc, K = KIND[kind] || KIND["?"], up = K.up === side;
-    return `<b>${side === "dt" ? "Дт" : "Кт"}</b> ${txt(name)}: <span class="${up ? "up" : "dn"}">${up ? "+" : "−"} ${fmt(s)}</span> ${side === "dt" ? "слева" : "справа"}. Счёт ${K.name}, ${up ? "рост" : "уменьшение"} у него ${side === "dt" ? "по дебету" : "по кредиту"}${why ? `: ${txt(why)}` : ""}.`;
+    return `<b>${side === "dt" ? "Дебет" : "Кредит"}</b> ${txt(name)}: <span class="${up ? "up" : "dn"}">${up ? "+" : "−"} ${fmt(s)}</span> ${side === "dt" ? "слева" : "справа"}. Счёт ${K.name}, ${up ? "рост" : "уменьшение"} у него ${side === "dt" ? "по дебету" : "по кредиту"}${why ? `: ${txt(why)}` : ""}.`;
   };
   function pairHTML(o, i) {
     const n = o.n === "" ? null : o.n || String(i + 1), s = o.sum === undefined ? "Х" : o.sum;
     const T = (side) => { const [name, kind] = o[side], K = KIND[kind] || KIND["?"]; return tHTML({ name, kind, [side]: { v: [`${K.up === side ? "+" : "−"} ${isNum(s) ? fmt(s) : s}`], ops: n ? [n] : null, hi: true }, noTurn: true, noClose: true, openSide: null }); };
     return `<div class="td-op"><div class="td-h">${n ? `<i class="tt-op">${esc(n)}</i>` : ""}<b>${txt(o.label)}</b>${o.type ? `<span class="tag">${esc(o.type)}</span>` : ""}${o.cur ? `<span class="tag ${/раст/.test(o.cur) ? "lime" : ""}">${esc(o.cur)}</span>` : ""}</div>
       <div class="td-pair">${T("dt")}${T("kt")}</div>
-      <p class="td-entry">Запись: Дт ${txt(o.dt[0])}, Кт ${txt(o.kt[0])}, ${fmt(s)}</p>
+      <p class="td-entry">Запись: дебет ${txt(o.dt[0])}, кредит ${txt(o.kt[0])}, ${fmt(s)}</p>
       <ul class="td-read"><li>${sideText("dt", o.dt, s)}</li><li>${sideText("kt", o.kt, s)}</li></ul></div>`;
   }
   const double = (b) => figure("tdouble", b.title || "Операция на счетах", `${b.lead ? `<p class="td-lead">${txt(b.lead)}</p>` : ""}<div class="td-list">${b.ops.map(pairHTML).join("")}</div>${b.note ? `<p class="tacc-note">${txt(b.note)}</p>` : ""}`);
@@ -139,7 +141,7 @@ window.TACC = (function () {
     const p = s.p, A = {}, ops = [], order = [];
     const acc = (id, num, name, kind, open, g) => { A[id] = { id, num: "", name, kind, open, g, dt: { v: [], ops: [] }, kt: { v: [], ops: [] } }; order.push(id); };
     acc("01", "01", "Основные средства", "А", p.os, 0);
-    acc("02", "02", "Амортизация ОС", "КА", p.am, 0);
+    acc("02", "02", "Амортизация основных средств", "КА", p.am, 0);
     acc("41", "41", "Товары", "А", p.zap, 0);
     acc("62", "62.01", "Расчёты с покупателями", "А", p.dz, 0);
     acc("76b", "76", "Проценты по облигациям к получению", "АП", 0, 0);
@@ -168,9 +170,9 @@ window.TACC = (function () {
     op("90", "60t", p.deliv, "Доставка покупателям: коммерческий расход");
     op("60t", "51", p.deliv, "Доставка оплачена, долга нет");
     op("90", "70", p.fot, "Начислена зарплата");
-    op("70", "68n", s.ndfl, "Удержан НДФЛ 13 %");
+    op("70", "68n", s.ndfl, "Удержан налог на доходы физических лиц (НДФЛ) 13 %");
     op("70", "51", s.wages, "Выплачена зарплата");
-    op("68n", "51", s.ndflPaid, "Уплачен НДФЛ");
+    op("68n", "51", s.ndflPaid, "Уплачен налог на доходы физических лиц (НДФЛ)");
     op("90", "69", s.sv, "Начислены страховые взносы 30 %");
     op("69", "51", s.svPaid, "Уплачены страховые взносы");
     op("76r", "51", p.rentPaid, "Уплачено арендодателю");
@@ -211,14 +213,14 @@ window.TACC = (function () {
     const grp = (g, title) => `<h4 class="tc-g">${title}</h4><div class="tp-grid tc-grid">${M.order.filter((id) => A[id].g === g).map(T).join("")}</div>`;
     const cs = M.order.map((id) => calc(A[id])), sD = sum(cs.map((c) => c.od)), sK = sum(cs.map((c) => c.ok));
     const R = (l, from, k, b) => `<tr${b ? ' class="tc-tot"' : ""}><td>${b ? `<b>${l}</b>` : l}</td><td>${from}</td><td class="r">${b ? `<b>${fmt(B.start[k])}</b>` : fmt(B.start[k])}</td><td class="r">${b ? `<b>${fmt(B.end[k])}</b>` : fmt(B.end[k])}</td></tr>`;
-    const kzFrom = ["поставщики", "зарплата", "НДФЛ", "взносы", "налог на прибыль", ...(A["75"] ? ["участники"] : [])].join(" + ");
+    const kzFrom = ["поставщики", "зарплата", "налог на доходы физических лиц", "взносы", "налог на прибыль", ...(A["75"] ? ["участники"] : [])].join(" + ");
     const check = `<h4 class="tc-g">Сверка: из сальдо счетов в баланс</h4><div class="tbl-wrap"><table class="tc-tbl"><thead><tr><th>Строка баланса</th><th>Сальдо каких счетов</th><th class="r">На начало</th><th class="r">На конец</th></tr></thead><tbody>
       ${R("Основные средства", "основные средства − амортизация", "os")}${R("Запасы", "товары", "zap")}${R("Дебиторская задолженность", "покупатели + проценты к получению + аренда", "dz")}${R("Финансовые вложения", "финансовые вложения", "fv")}${R("Денежные средства", "расчётные счета", "ds")}${R("Баланс (актив)", "", "total", 1)}
       ${R("Уставный капитал", "уставный капитал", "uk")}${R("Нераспределённая прибыль", "прошлых лет + прибыль года", "nrp")}${R("Заёмные средства", "кредит", "zs")}${R("Кредиторская задолженность", kzFrom, "kz")}${R("Баланс (пассив)", "", "pas", 1)}</tbody></table></div>
       <p class="tc-sum">Обороты по дебету всех счетов ${fmt(sD)} ${sD === sK ? "=" : "≠"} обороты по кредиту ${fmt(sK)}: каждая сумма записана дважды. Продажи и прочие доходы и расходы закрываются на прибыль года, а она показывается в балансе вместе с нераспределённой прибылью.</p>`;
-    const list = M.ops.map((o) => `<li><button type="button" class="tc-op" data-tcop="${o.n}" aria-pressed="false"><i class="tt-op">${o.n}</i><span class="tc-t">${esc(o.t)}</span><span class="tc-e">Дт ${esc(num(o.dt))}, Кт ${esc(num(o.kt))}</span><b>${fmt(o.v)}</b></button></li>`).join("");
+    const list = M.ops.map((o) => `<li><button type="button" class="tc-op" data-tcop="${o.n}" aria-pressed="false"><i class="tt-op">${o.n}</i><span class="tc-t">${esc(o.t)}</span><span class="tc-e">Дебет ${esc(num(o.dt))}, кредит ${esc(num(o.kt))}</span><b>${fmt(o.v)}</b></button></li>`).join("");
     return `<figure class="tacc tcase"><figcaption><span class="tag">Схема</span><b>${txt(opt.title || "Вся задача на Т-счетах")}</b></figcaption>
-      <p class="td-lead">Сальдо на начало взяты из ОСВ. Каждая операция года записана дважды, по дебету одного счёта и по кредиту другого. Номер у суммы на счёте совпадает с номером в списке. Сальдо на конец сразу дают баланс на конец года.</p>
+      <p class="td-lead">Сальдо на начало взяты из оборотно-сальдовой ведомости (ОСВ). Каждая операция года записана дважды, по дебету одного счёта и по кредиту другого. Номер у суммы на счёте совпадает с номером в списке. Сальдо на конец сразу дают баланс на конец года.</p>
       <details class="tc-ops"${opt.closedOps ? "" : " open"}><summary>Операции за год: ${M.ops.length}. Нажми на операцию, и она подсветится на счетах</summary><ol class="tc-list">${list}</ol></details>
       <div class="tc-say" aria-live="polite" hidden></div>
       ${grp(0, "Активы")}${grp(1, "Капитал и обязательства")}${grp(2, "Счета результата")}${check}</figure>`;
@@ -238,7 +240,7 @@ window.TACC = (function () {
   const POST = {
     accs: [
       { id: "zap", name: "Запасы (товары)", osv: "Запасы", kind: "А", open: 0 },
-      { id: "uch", name: "Расчёты с учредителями по вкладам в УК", osv: "Расчёты с учредителями по вкладам в уставный капитал", kind: "А", open: 10000 },
+      { id: "uch", name: "Расчёты с учредителями по вкладам в уставный капитал", osv: "Расчёты с учредителями по вкладам в уставный капитал", kind: "А", open: 10000 },
       { id: "pok", name: "Расчёты с покупателями", osv: "Расчёты с покупателями", kind: "А", open: 0 },
       { id: "av", name: "Авансы выданные поставщикам", osv: "Авансы выданные поставщикам", kind: "А", open: 0 },
       { id: "ds", name: "Денежные средства (расчётные счета)", osv: "Денежные средства", kind: "А", open: 0 },
@@ -265,20 +267,20 @@ window.TACC = (function () {
   }
   const accName = (id) => POST.accs.find((a) => a.id === id).name;
   const postViz = {
-    id: "t-post", title: "Шесть операций на Т-счетах", note: "Сквозной пример из курса: шесть операций одной компании. Нажимай «Следующая операция»: каждая сумма встаёт на два счёта, по дебету одного и по кредиту другого. В конце обороты и сальдо сходятся с ОСВ.", lessons: [], tasks: [],
+    id: "t-post", title: "Шесть операций на Т-счетах", note: "Сквозной пример из курса: шесть операций одной компании. Нажимай «Следующая операция»: каждая сумма встаёт на два счёта, по дебету одного и по кредиту другого. В конце обороты и сальдо сходятся с оборотно-сальдовой ведомостью (ОСВ).", lessons: [], tasks: [],
     init: () => ({ k: 0 }),
     on(s, a, v) { if (a === "next") return { k: Math.min(s.k + 1, POST.ops.length) }; if (a === "all") return { k: POST.ops.length }; if (a === "reset") return { k: 0 }; if (a === "go") return { k: +v }; return s; },
     render(s) {
       const N = POST.ops.length, accs = postState(s.k), cur = s.k ? POST.ops[s.k - 1] : null, end = s.k === N;
       const chips = POST.ops.map((o, i) => `<button class="tp-chip${i < s.k - 1 ? " done" : i === s.k - 1 ? " on" : ""}" data-vact="go" data-v="${i + 1}" aria-pressed="${i === s.k - 1}"><i>${esc(o.n)}</i>${esc(o.label)}</button>`).join("");
-      const say = cur ? `<b>ФХЖ ${esc(cur.n)}. ${esc(cur.label)}, ${fmt(cur.sum)}.</b> Дт ${esc(accName(cur.dt))}: ${esc(cur.dw)}. Кт ${esc(accName(cur.kt))}: ${esc(cur.kw)}. Одна сумма, две записи.` : "<b>Начало периода.</b> На счетах только сальдо после ФХЖ 0: участники должны внести 10 000 в уставный капитал. Слева, на дебете, сальдо активного счёта; справа, на кредите, сальдо пассивного.";
+      const say = cur ? `<b>Факт хозяйственной жизни ${esc(cur.n)}. ${esc(cur.label)}, ${fmt(cur.sum)}.</b> Дебет ${esc(accName(cur.dt))}: ${esc(cur.dw)}. Кредит ${esc(accName(cur.kt))}: ${esc(cur.kw)}. Одна сумма, две записи.` : "<b>Начало периода.</b> На счетах только сальдо после факта хозяйственной жизни 0: участники должны внести 10 000 в уставный капитал. Слева, на дебете, сальдо активного счёта; справа, на кредите, сальдо пассивного.";
       const cs = accs.map(calc), sD = sum(cs.map((c) => c.od)), sK = sum(cs.map((c) => c.ok));
       const cD = sum(cs.map((c) => (c.side === "dt" ? c.close : 0))), cK = sum(cs.map((c) => (c.side === "kt" ? c.close : 0)));
       const ts = accs.map((a) => tHTML(a, { hi: cur && (cur.dt === a.id || cur.kt === a.id) ? cur.n : null, noSub: true })).join("");
       return `<div class="tp-chips">${chips}</div><div class="vz-verdict on tp-say">${say}</div>
         <div class="tp-grid">${ts}</div>
         <div class="tp-sum${end ? " end" : ""}"><div><small>Обороты по дебету</small><b>${fmt(sD)}</b></div><span>${sD === sK ? "=" : "≠"}</span><div><small>Обороты по кредиту</small><b>${fmt(sK)}</b></div><div class="sep"></div><div><small>Сальдо конечное, дебет</small><b>${fmt(cD)}</b></div><span>${cD === cK ? "=" : "≠"}</span><div><small>Сальдо конечное, кредит</small><b>${fmt(cK)}</b></div></div>
-        ${end ? `<p class="small muted">Это те же числа, что в ОСВ ниже: обороты 260 000 и сальдо 162 500. Равенство держится после каждой операции, потому что каждая сумма записана дважды.</p>` : ""}
+        ${end ? `<p class="small muted">Это те же числа, что в оборотно-сальдовой ведомости (ОСВ) ниже: обороты 260 000 и сальдо 162 500. Равенство держится после каждой операции, потому что каждая сумма записана дважды.</p>` : ""}
         <div class="vz-btns">${end ? `<span class="tag lime">Все операции разнесены</span>` : `<button class="pill ink" data-vact="next">Следующая операция</button><button class="pill" data-vact="all">Показать всё</button>`}<button class="pill ghost" data-vact="reset">Сначала</button></div>`;
     },
   };
