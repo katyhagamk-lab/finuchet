@@ -275,7 +275,7 @@
     const M = krM(), r = M.last || M.history[M.history.length - 1]; if (!r) return viewKRMock();
     const list = krmTasks(r), pct = Math.round((r.score / r.total) * 100), by = {}; r.res.forEach((x) => (by[x.n] = x));
     const ansText = (t) => { const a = r.answers[t.n]; if (t.quiz.type === "choice") return a != null ? md(t.quiz.options[a]) : "нет ответа"; return t.quiz.fields.map((f, i) => (a && a[i] ? esc(a[i]) : "—")).join("; "); };
-    const right = (t) => (t.quiz.type === "choice" ? md(t.quiz.options[t.quiz.answer]) : t.quiz.fields.map((f) => fmt(f.answer)).join("; "));
+    const right = (t) => (t.quiz.type === "choice" ? md(t.quiz.options[t.quiz.answer]) : t.quiz.fields.map((f) => fmtA(f.answer)).join("; "));
     return `${crumbs([["", "Главная"], ["k", "Контрольная"], ["mock2", "Пробник"], ["", "Результат"]])}
     <section class="mesh ${pct >= 90 ? "mesh-green" : pct >= 60 ? "mesh-orange" : "mesh-pink"}" style="padding:34px;margin-bottom:18px;text-align:center;border-radius:var(--r-lg)"><div style="font-size:17px">${r.kind === "leak" ? `Слитый вариант ${r.v + 1}` : "Пробная контрольная"}</div><div class="dots" style="font-size:96px;margin:14px 0 6px">${r.score}</div><div style="font-size:18px">из ${r.total} заданий верно (${pct} %)</div><div class="small" style="margin-top:8px;opacity:.9">Потрачено ${r.used} из ${r.minutes} мин. Баллы за задания преподаватель не сообщил, поэтому считаем долю верных: для «10» нужно 25 из 25.</div></section>
     <div class="result-grid" style="margin-bottom:22px">${list.map((t) => `<a class="tile ${by[t.n].ok ? "ok" : "bad"}" href="#/mock2/result" data-scroll="krr-${t.n}">${t.n}</a>`).join("")}</div>

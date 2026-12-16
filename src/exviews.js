@@ -365,7 +365,7 @@
     const M = exM(), r = M.last || M.history[M.history.length - 1]; if (!r) return viewEXMock();
     const list = exmTasks(r), by = {}; r.res.forEach((x) => (by[x.n] = x));
     const ansText = (t) => { const a = r.answers[t.n], q = t.quiz; if (q.type === "choice") return a != null ? md(q.options[a]) : "нет ответа"; if (q.type === "multi") return Array.isArray(a) && a.length ? a.map((i) => md(q.options[i])).join("; ") : "нет ответа"; if (q.type === "number") return a && a[0] ? esc(a[0]) : "—"; return (q.fields || []).map((f, i) => (a && a[i] ? esc(a[i]) : "—")).join("; "); };
-    const right = (t) => { const q = t.quiz; if (q.type === "choice") return md(q.options[q.answer]); if (q.type === "multi") return q.answer.map((i) => md(q.options[i])).join("; "); if (q.type === "number") return fmt(q.answer); return (q.fields || []).map((f) => fmt(f.answer)).join("; "); };
+    const right = (t) => { const q = t.quiz; if (q.type === "choice") return md(q.options[q.answer]); if (q.type === "multi") return q.answer.map((i) => md(q.options[i])).join("; "); if (q.type === "number") return fmtA(q.answer); return (q.fields || []).map((f) => fmtA(f.answer)).join("; "); };
     const pct = Math.round((r.pts / r.max) * 100);
     const byPart = (pt) => list.reduce((a, t) => (t.part === pt ? [a[0] + by[t.n].got, a[1] + t.pts] : a), [0, 0]), pf = byPart("fin"), pm = byPart("mgmt");
     const partLine = pf[1] ? `<div class="small" style="margin-top:8px;opacity:.95">Финансовый учёт: ${pf[0]} из ${pf[1]} баллов · управленческий учёт: ${pm[0]} из ${pm[1]}</div>` : "";

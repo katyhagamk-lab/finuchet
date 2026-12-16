@@ -265,7 +265,7 @@ window.TACC = (function () {
   }
   const accName = (id) => POST.accs.find((a) => a.id === id).name;
   const postViz = {
-    id: "t-post", title: "Шесть операций на Т-счетах", note: "Сквозной пример лекции 3.1 (слайды 21–30). Нажимай «Следующая операция»: каждая сумма встаёт на два счёта, по дебету одного и по кредиту другого. В конце обороты и сальдо сходятся с ОСВ.", lessons: [], tasks: [],
+    id: "t-post", title: "Шесть операций на Т-счетах", note: "Сквозной пример из курса: шесть операций одной компании. Нажимай «Следующая операция»: каждая сумма встаёт на два счёта, по дебету одного и по кредиту другого. В конце обороты и сальдо сходятся с ОСВ.", lessons: [], tasks: [],
     init: () => ({ k: 0 }),
     on(s, a, v) { if (a === "next") return { k: Math.min(s.k + 1, POST.ops.length) }; if (a === "all") return { k: POST.ops.length }; if (a === "reset") return { k: 0 }; if (a === "go") return { k: +v }; return s; },
     render(s) {

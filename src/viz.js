@@ -193,7 +193,7 @@ window.VIZ = (function () {
       },
     },
     {
-      id: "cycle-gantt", title: "Цикл на числах «Астры»", note: "Сколько дней деньги заморожены в запасах и у покупателей и сколько дней компанию финансируют поставщики. Данные за 20х1 (лекция АФО, слайд 39).", lessons: ["m8-l08"], tasks: [],
+      id: "cycle-gantt", title: "Цикл на числах «Астры»", note: "Сколько дней деньги заморожены в запасах и у покупателей и сколько дней компанию финансируют поставщики. Данные компании за 20х1 год.", lessons: ["m8-l08"], tasks: [],
       init: () => ({}), on: (s) => s,
       render() {
         const dio = 23.68, dso = 40.75, dpo = 61.47, oc = dio + dso, max = 70, row = (l, a, b, c, v) => `<div class="vz-wf"><span class="vz-wf-l">${l}</span><div class="vz-track"><div class="vz-float ${c}" style="margin-left:${(a / max) * 100}%;width:${((b - a) / max) * 100}%"></div></div><span class="vz-wf-v">${v}</span></div>`;
