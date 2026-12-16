@@ -34,6 +34,7 @@ const fonts = `@font-face{font-family:"Inter Tight";font-weight:300 700;font-dis
 const json = JSON.stringify({ modules }).replace(/<\/(script)/gi, "<\\/$1");
 const html = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#E2E2E1"><meta name="robots" content="noindex, nofollow"><title>Финучёт: контрольная и экзамен</title>
+<script>(function(){var t="light";try{var h=JSON.parse(localStorage.getItem("ucheba-hub-v1")||"{}");if(h&&h.theme==="dark")t="dark"}catch(e){}document.documentElement.setAttribute("data-theme",t);if(t==="dark"){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0D0E11")}})()</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F0558C'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23F9C2D3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23DDF11B'/%3E%3C/svg%3E">
 <style>${fonts}\n${read("styles.css")}</style></head><body><div id="app"></div>
 <noscript>Для работы платформы нужен JavaScript.</noscript>
@@ -58,6 +59,7 @@ const html = `<!doctype html>
 <script>${read("analysis.js")}</script>
 <script>${read("app.js").replace("/*@@KR_VIEWS@@*/", () => read("krviews.js")).replace("/*@@EX_VIEWS@@*/", () => read("exviews.js"))}</script>
 <script>${read("calc.js")}</script>
+<script>${read("theme.js")}</script>
 </body></html>`;
 const out = path.join(here, "..", "index.html");
 fs.writeFileSync(out, html);
