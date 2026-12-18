@@ -150,7 +150,7 @@
     const body = `<div class="paper"><div class="blocks">${renderBlocks(v.cond)}</div></div>
       <div class="check">${quizHTML(qid, v.quiz)}${v.open ? `<div style="margin-top:14px">${quizHTML(krOpenQ(n, vi), v.open)}</div>` : ""}</div>
       <div class="exam-inline-sol"${shown ? "" : " hidden"}><h2 class="h-md" style="margin:22px 0 12px">Решение</h2><div class="blocks">${renderBlocks(krSol(t, v.sol))}</div><div style="margin-top:12px">${photoNote}</div></div>
-      <div class="qz-actions">${shown ? "" : `<button class="pill ghost" data-act="inline-sol">Показать решение</button>`}${opt.inline ? `<a class="pill ghost" href="#/kr/${n}/${vi + 1}">Открыть задание ${n}</a>` : `<a class="pill" href="#/sim/${n}">Похожее задание</a>`}</div>`;
+      <div class="qz-actions">${shown ? "" : `<button class="pill ghost" data-act="inline-sol">Показать решение</button>`}${opt.inline ? `<a class="pill ghost" href="#/kr/${n}/${vi + 1}">Открыть задание ${n} контрольной</a>` : `<a class="pill" href="#/sim/${n}">Похожее задание</a>`}</div>`;
     const c = krCase(t, v);
     return `<section class="exam-inline" id="kr-${n}-${vi}">${c ? `${cwsOpen(renderBlocks(c.cond), c.title, true)}<div>${body}</div>${CWS_CLOSE}` : body}</section>`;
   }
