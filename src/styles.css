@@ -1407,3 +1407,4 @@ body{transition:background-color .25s var(--ease),color .25s var(--ease)}
 .kr-step-body .tag { white-space: normal; }
 @media (max-width: 560px) { .kr-step { grid-template-columns: 32px minmax(0, 1fr); padding: 16px 14px; gap: 10px; } .ex-sub .kr-path { grid-template-columns: minmax(0, 1fr); } }
 .ex-sub-h { flex-wrap: nowrap; align-items: flex-start; } .ex-sub-h .ex-sub-st { margin-top: -1px; } .ex-sub-h .tag { flex: none; }
+.kr-ls a.part { color: var(--ink); }
