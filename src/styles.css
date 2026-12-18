@@ -1408,3 +1408,31 @@ body{transition:background-color .25s var(--ease),color .25s var(--ease)}
 @media (max-width: 560px) { .kr-step { grid-template-columns: 32px minmax(0, 1fr); padding: 16px 14px; gap: 10px; } .ex-sub .kr-path { grid-template-columns: minmax(0, 1fr); } }
 .ex-sub-h { flex-wrap: nowrap; align-items: flex-start; } .ex-sub-h .ex-sub-st { margin-top: -1px; } .ex-sub-h .tag { flex: none; }
 .kr-ls a.part { color: var(--ink); }
+
+/* Курс экзамена: задания по номерам, внутри шаги по темам */
+.ex-nav { margin-bottom: 18px; display: grid; gap: 12px; }
+.ex-nav-h { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.ex-nav-row { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 6px; }
+.ex-nav-i { aspect-ratio: 1; min-width: 0; border-radius: 12px; display: grid; place-items: center; font-size: 15px; text-decoration: none; color: var(--ink); background: rgba(var(--ink-rgb), .05); border: 2px solid transparent; }
+.ex-nav-i.fin { border-color: rgba(110,155,232,.55); } .ex-nav-i.mgmt { border-color: rgba(142,187,44,.6); } .ex-nav-i.any { border-color: rgba(178,63,163,.45); }
+.ex-nav-i.part { background: rgba(var(--ink-rgb), .14); }
+.ex-nav-i.done { background: var(--lime); color: #1B1C1F; }
+.ex-nav-legend { display: flex; gap: 16px; flex-wrap: wrap; }
+.ex-nav-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; border: 2px solid; }
+.ex-nav-legend i.fin { border-color: rgba(110,155,232,.8); } .ex-nav-legend i.mgmt { border-color: rgba(142,187,44,.9); } .ex-nav-legend i.any { border-color: rgba(178,63,163,.7); }
+.ex-num { margin: 10px 0 14px; }
+.ex-num > summary { list-style: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) 120px 20px; gap: 14px; align-items: center; cursor: pointer; padding: 14px 18px; border-radius: 20px; background: rgba(var(--wh), .55); }
+.ex-num > summary::-webkit-details-marker { display: none; }
+.ex-num > summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); justify-self: center; transition: transform .2s; }
+.ex-num[open] > summary::after { transform: rotate(-135deg); }
+.ex-num-n { width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 15px; }
+.ex-num.done .ex-num-n { background: var(--lime); color: #1B1C1F; }
+.ex-num-n svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ex-num-t b { display: block; font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
+.ex-num-t small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.ex-num-bar { height: 6px; border-radius: 6px; background: rgba(var(--ink-rgb), .08); overflow: hidden; }
+.ex-num-bar i { display: block; height: 100%; background: var(--lime); }
+.ex-num > .kr-steps { margin: 10px 0 0 26px; }
+.kr-step-n.sm { font-size: 13px; }
+@media (max-width: 760px) { .ex-nav-row { grid-template-columns: repeat(10, minmax(0, 1fr)); } .ex-num > summary { grid-template-columns: 36px minmax(0, 1fr) 18px; padding: 12px 14px; } .ex-num-bar { display: none; } .ex-num > .kr-steps { margin-left: 0; } }
+.ex-num-n { color: rgb(var(--wh)); }

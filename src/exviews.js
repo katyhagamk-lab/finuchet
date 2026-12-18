@@ -240,46 +240,48 @@
   function exFinPart() {
     return `<div class="lesson-list">${KR.blocks.map((b, bi) => { const d = b.ns.filter(stepDone).length, ok = d === b.ns.length, nx = b.ns.find((n) => !stepDone(n)); return `<a class="lrow" href="#/kr/${nx || b.ns[0]}"><span class="st ${ok ? "done" : d ? "part" : ""}">${ok ? ICON.check : bi + 1}</span><div><h4>${esc(b.t)}</h4><p>${b.ns.length > 1 ? "Задания" : "Задание"} ${b.ns.join(", ")} контрольной: теория, слитое задание и тренажёр с новыми числами</p></div><div class="meta"><span class="tag ${ok ? "lime" : ""}">${d} из ${b.ns.length}</span></div></a>`; }).join("")}</div>`;
   }
-  /* Курс экзамена в прежнем виде: одна карточка на номер, внутри три шага — теория, задание, тренажёр.
-     Если под номером несколько тем, в каждом шаге видно, какие темы пройдены. */
+  /* Курс экзамена: 20 заданий, у каждого свой раздел. Внутри — шаги по темам, которые могут попасться под этим номером
+     (4.1, 4.2 …): у каждого шага своя теория, задание и тренажёр, как в прежнем курсе. */
   const exThInfo = (p) => {
     const kr = p.s === "kr", k = p.k, t = kr ? krT(k) : exT(k);
-    return { p, kr, k, t, topic: t.topic, ls: kr ? lessonsOf(k) : exLessonsOf(k), solved: kr ? leakDone(k) : exDone(k), tried: t.v.some((_, vi) => { const q = S.quiz[kr ? krQ(k, vi) : exQ(k, vi)]; return q && q.ok === false; }), best: kr ? simBest(k) : exSimBest(k), goal: kr ? SIM_GOAL : EX_GOAL, task: `#/${kr ? "kr" : "et"}/${k}`, sim: `#/${kr ? "sim" : "esim"}/${k}`,
+    return { p, kr, k, t, topic: t.topic, ls: kr ? lessonsOf(k) : exLessonsOf(k), solved: kr ? leakDone(k) : exDone(k), best: kr ? simBest(k) : exSimBest(k), goal: kr ? SIM_GOAL : EX_GOAL, task: `#/${kr ? "kr" : "et"}/${k}`, sim: `#/${kr ? "sim" : "esim"}/${k}`,
       vst: t.v.map((v, vi) => { const o = kr ? leakOk(k, vi) : exOk(k, vi), tr = isTried(kr ? krQ(k, vi) : exQ(k, vi)); return `<span class="tag ${o ? "ok" : tr ? "bad" : ""}">${kr && krVars(k) <= 1 ? "слитое" : (kr && v.short) || `В${vi + 1}`} ${o ? "✓" : tr ? "✗" : "—"}</span>`; }).join("") };
   };
-  function exNumCard(g) {
-    const n = g.ns[0], ok = exItemDone(g), th = exThemes(g);
-    const head = (title, tags) => `<div class="kr-step ${ok ? "done" : ""}" id="exn-${n}"><div class="kr-step-n">${ok ? ICON.check : n}</div><div class="kr-step-body"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>Задание ${n}. ${esc(title)}</h3>${tags}</div>`;
-    const tags = (kind) => `${kind ? `<span class="tag">${esc(kind)}</span>` : ""}<span class="tag">${XP_PART[g.part]}</span><span class="tag lime">${exPtsWord(g.pts)}</span>`;
-    if (g.part === "any") return `${head(g.kind, tags(""))}<ol class="kr-path">${th.map((p) => { const c = lsSolved(p.k); return `<li class="${c >= LS_GOAL ? "ok" : ""}"><b>${p.k ? "Управленческий учёт" : "Финансовый учёт"}</b> <span class="small muted">решено ${Math.min(c, LS_GOAL)} из ${LS_GOAL}</span><div><a class="pill sm" href="#/esort/${p.k}">Тесты на соответствие</a></div></li>`; }).join("")}</ol></div></div>`;
-    const it = th.map(exThInfo), one = it.length === 1, kr = it[0].kr;
-    const ls = [...new Set(it.flatMap((x) => x.ls))], lsDone = ls.filter((l) => lessonState(l) === "done").length;
-    const theory = `<li class="${lsDone === ls.length ? "ok" : ""}"><b>Теория</b> <span class="small muted">${lsDone} из ${ls.length}</span><div class="kr-ls">${ls.map((l) => `<a href="#/l/${l.id}" class="${lessonState(l)}">${esc(l.title)}</a>`).join("")}</div></li>`;
-    if (one) { const x = it[0]; return `${head(x.topic, tags(g.kind))}<ol class="kr-path">${theory}
-        <li class="${x.solved ? "ok" : ""}"><b>${kr ? "Задание с контрольной" : "Задание в формате экзамена"}</b><div class="chips">${x.vst}</div><div><a class="pill sm" href="${x.task}">Решить и прочитать разбор</a></div></li>
-        <li class="${x.best >= x.goal ? "ok" : ""}"><b>Тренажёр</b> <span class="small muted">лучшая серия ${x.best} из ${x.goal} подряд</span><div><a class="pill sm" href="${x.sim}">Похожие задания</a></div></li></ol></div></div>`; }
-    const sv = it.filter((x) => x.solved).length, tr = it.filter((x) => x.best >= x.goal).length, nxS = it.find((x) => !x.solved), nxT = it.find((x) => x.best < x.goal);
-    return `${head(g.kind, tags(""))}<p class="small muted" style="margin:6px 0 0">Под этим номером на экзамене может попасться любая из ${it.length} тем.</p><ol class="kr-path">${theory}
-        <li class="${sv === it.length ? "ok" : ""}"><b>${kr ? "Задания с контрольной" : "Задания в формате экзамена"}</b> <span class="small muted">решено ${sv} из ${it.length}</span><div class="kr-ls">${it.map((x) => `<a href="${x.task}" class="${x.solved ? "done" : x.tried ? "part" : ""}">${!x.solved && x.tried ? "✗ " : ""}${esc(x.topic)}</a>`).join("")}</div>${nxS ? `<div><a class="pill sm" href="${nxS.task}">Решить и прочитать разбор</a></div>` : ""}</li>
-        <li class="${tr === it.length ? "ok" : ""}"><b>Тренажёр</b> <span class="small muted">${tr} из ${it.length} тем: ${it[0].goal} подряд</span><div class="kr-ls">${it.map((x) => `<a href="${x.sim}" class="${x.best >= x.goal ? "done" : x.best ? "part" : ""}">${esc(x.topic)} · ${Math.min(x.best, x.goal)} из ${x.goal}</a>`).join("")}</div>${nxT ? `<div><a class="pill sm" href="${nxT.sim}">Похожие задания</a></div>` : ""}</li></ol></div></div>`;
+  function exThemeCard(g, p, label) {
+    const ok = exThemeDone(p), nc = `kr-step-n${label.length > 2 ? " sm" : ""}`;
+    if (p.s === "ls") { const c = lsSolved(p.k); return `<div class="kr-step ${ok ? "done" : ""}"><div class="${nc}">${ok ? ICON.check : label}</div><div class="kr-step-body"><h3>${label}. Тесты на соответствие: ${p.k ? "управленческий" : "финансовый"} учёт</h3><ol class="kr-path"><li class="${ok ? "ok" : ""}"><b>Тесты на соответствие из уроков</b> <span class="small muted">решено ${Math.min(c, LS_GOAL)} из ${LS_GOAL}</span><div><a class="pill sm" href="#/esort/${p.k}">Решать</a></div></li></ol></div></div>`; }
+    const x = exThInfo(p), lsDone = x.ls.filter((l) => lessonState(l) === "done").length;
+    return `<div class="kr-step ${ok ? "done" : ""}"><div class="${nc}">${ok ? ICON.check : label}</div><div class="kr-step-body"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3>${label}. ${esc(x.topic)}</h3>${x.kr ? `<span class="tag">задание ${x.k} контрольной</span>` : ""}</div>
+      <ol class="kr-path">
+        <li class="${lsDone === x.ls.length ? "ok" : ""}"><b>Теория</b> <span class="small muted">${lsDone} из ${x.ls.length}</span><div class="kr-ls">${x.ls.map((l) => `<a href="#/l/${l.id}" class="${lessonState(l)}">${esc(l.title)}</a>`).join("")}</div></li>
+        <li class="${x.solved ? "ok" : ""}"><b>${x.kr ? "Задание с контрольной" : "Задание в формате экзамена"}</b><div class="chips">${x.vst}</div><div><a class="pill sm" href="${x.task}">Решить и прочитать разбор</a></div></li>
+        <li class="${x.best >= x.goal ? "ok" : ""}"><b>Тренажёр</b> <span class="small muted">лучшая серия ${x.best} из ${x.goal} подряд</span><div><a class="pill sm" href="${x.sim}">Похожие задания</a></div></li>
+      </ol></div></div>`;
+  }
+  function exNumBlock(g) {
+    const n = g.ns[0], th = exThemes(g), d = th.filter(exThemeDone).length, ok = d === th.length, multi = th.length > 1;
+    const sub = g.part === "any" ? `может быть по любой части курса · пройдено ${d} из ${th.length}` : multi ? `под этим номером может попасться любая из ${th.length} тем · пройдено ${d} из ${th.length}` : ok ? "пройдено" : "одна тема";
+    return `<details class="ex-num ${ok ? "done" : ""}" id="exn-${n}"${ok ? "" : " open"}><summary><span class="ex-num-n">${ok ? ICON.check : n}</span><span class="ex-num-t"><b>Задание ${n}. ${esc(g.kind)}</b><small>${XP_PART[g.part]} · ${exPtsWord(g.pts)} · ${sub}</small></span><span class="ex-num-bar" aria-hidden="true"><i style="width:${Math.round((d / th.length) * 100)}%"></i></span></summary>
+      <div class="kr-steps">${th.map((p, i) => exThemeCard(g, p, multi ? `${n}.${i + 1}` : `${n}`)).join("")}</div></details>`;
   }
   function viewEXCourse() {
     if (!XN) return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Курс"]])}${exChips("ecourse")}${exEmpty()}`;
     const part = (pt) => EX_PLAN.filter((g) => g.part === pt), dn = (gs) => gs.filter(exItemDone).length, fin = part("fin"), mg = part("mgmt"), any = part("any"), nums = (gs) => gs.map((g) => g.ns[0]).join(", ");
-    const byKind = (gs) => gs.reduce((acc, g) => { const l = acc[acc.length - 1]; if (l && l.pts === g.pts) l.gs.push(g); else acc.push({ pts: g.pts, gs: [g] }); return acc; }, []);
-    const groups = (gs) => byKind(gs).map((b) => `<div class="sechead"><h2 class="h-md">${esc(EX_GROUP_T[b.pts] || "Задания")}, ${exPtsWord(b.pts)}</h2><span class="small muted">${dn(b.gs)} из ${b.gs.length}</span></div><div class="kr-steps">${b.gs.map(exNumCard).join("")}</div>`).join("");
+    const nav = EX_PLAN.slice().sort((a, b) => a.ns[0] - b.ns[0]).map((g) => { const th = exThemes(g), d = th.filter(exThemeDone).length; return `<a class="ex-nav-i ${d === th.length ? "done" : d ? "part" : ""} ${g.part}" href="#/ecourse" data-scroll="exn-${g.ns[0]}" title="Задание ${g.ns[0]}: ${esc(g.kind.toLowerCase())}, ${XP_PART[g.part]}, пройдено ${d} из ${th.length}">${g.ns[0]}</a>`; }).join("");
     const finish = [["Вариант 1 на время", exBest("var", 0), EX_MAX, "etasks"], ["Вариант 2 на время", exBest("var", 1), EX_MAX, "etasks"], ["Пробный экзамен с новыми числами", exBest("gen"), 90, "emock"]];
-    return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Курс"]])}${exChips("ecourse")}<div class="pagehead"><div><h1 class="h-xl">Курс подготовки к экзамену</h1><p class="muted" style="margin-top:10px;max-width:66ch">Экзамен по всему курсу: ${EX_N} заданий. Финансовый учёт — задания ${nums(fin)}: темы те же, что на контрольной, всё пройденное там засчитано и здесь. Управленческий учёт — задания ${nums(mg)}. Задание ${nums(any)} — тест на соответствие по обеим частям. У каждого задания три шага: теория, задание с разбором и тренажёр, пока не решишь ${EX_GOAL} похожих подряд.</p></div></div>
+    return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Курс"]])}${exChips("ecourse")}<div class="pagehead"><div><h1 class="h-xl">Курс подготовки к экзамену</h1><p class="muted" style="margin-top:10px;max-width:66ch">${EX_N} заданий, как на экзамене. Под одним номером может попасться одна из нескольких тем, поэтому задание разбито на шаги по темам: 4.1, 4.2 и так далее. У каждого шага своя теория, задание с разбором и тренажёр. Пройденные задания сворачиваются.</p></div></div>
+    <div class="white ex-nav"><div class="ex-nav-h"><b>Задания экзамена</b><span class="small muted">готово ${dn(EX_PLAN)} из ${EX_N} · нажми на номер, чтобы перейти</span></div><div class="ex-nav-row">${nav}</div><div class="ex-nav-legend small muted"><span><i class="fin"></i>финансовый учёт</span><span><i class="mgmt"></i>управленческий учёт</span><span><i class="any"></i>обе части</span></div></div>
     ${exHonest()}
-    <div class="sechead part-head"><div><span class="tag">Темы 1–4 · ${dn(fin)} из ${fin.length} заданий</span><h2 class="h-lg" style="margin-top:6px">Часть 1. Финансовый учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">На экзамене это задания ${nums(fin)}: тесты, расчёты по балансу, отчёту о финансовых результатах (ОФР) и отчёту о движении денежных средств (ОДДС), задания с развёрнутым ответом. Числа в тренажёре каждый раз новые.</p></div></div>
-    ${groups(fin)}
-    <div class="sechead part-head" style="margin-top:28px"><div><span class="tag lime">Темы 5–7 · ${dn(mg)} из ${mg.length} заданий</span><h2 class="h-lg" style="margin-top:6px">Часть 2. Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">На экзамене это задания ${nums(mg)}. Задания составлены по материалам курса в формате экзамена, по два варианта с решением. Теорию проходи перед заданием: в уроках есть мини-проверки.</p></div></div>
-    ${groups(mg)}
+    <div class="sechead part-head"><div><span class="tag">Темы 1–4 · ${dn(fin)} из ${fin.length} заданий</span><h2 class="h-lg" style="margin-top:6px">Часть 1. Финансовый учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Задания ${nums(fin)}. Темы те же, что на контрольной: всё пройденное там засчитано и здесь. Числа в тренажёре каждый раз новые.</p></div></div>
+    ${fin.map(exNumBlock).join("")}
+    <div class="sechead part-head" style="margin-top:28px"><div><span class="tag lime">Темы 5–7 · ${dn(mg)} из ${mg.length} заданий</span><h2 class="h-lg" style="margin-top:6px">Часть 2. Управленческий учёт</h2><p class="muted small" style="margin-top:4px;max-width:66ch">Задания ${nums(mg)}. Составлены по материалам курса в формате экзамена, по два варианта с решением. Теорию проходи перед заданием: в уроках есть мини-проверки.</p></div></div>
+    ${mg.map(exNumBlock).join("")}
     <div class="sechead part-head" style="margin-top:28px"><div><span class="tag">Обе части · ${dn(any)} из ${any.length}</span><h2 class="h-lg" style="margin-top:6px">Тест на соответствие</h2></div></div>
-    <div class="kr-steps">${any.map(exNumCard).join("")}</div>
+    ${any.map(exNumBlock).join("")}
     <div class="sechead"><h2 class="h-md">Финиш: проверка на время</h2></div>
     <div class="tr-grid">${finish.map(([t, best, goal, link]) => `<a class="tr" href="#/${link}"><span class="tag ${best >= goal ? "lime" : ""}" style="align-self:flex-start">${best >= goal ? "пройдено" : `цель ${goal} из ${EX_MAX}`}</span><h3>${t}</h3><p>${best >= 0 ? `Лучший результат: ${best} из ${EX_MAX} баллов.` : "Ещё не решался."} Все ${EX_N} заданий, обе части курса.</p></a>`).join("")}</div>`;
   }
+
 
 
 
