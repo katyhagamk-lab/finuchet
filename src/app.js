@@ -41,7 +41,7 @@
     try {
       const doneL = LESSONS.filter((l) => lessonState(l) === "done").length, steps = KT.filter((t) => stepDone(t.n)).length, nx = krNext();
       const krLeft = daysLeft(), exFirst = (krLeft != null && krLeft < 0) || (!S.examDate && S.exDate);
-      if (exFirst) { const en = exNext(); localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: exReadiness(), stat: `экзамен: шагов ${exAllSteps()} из ${XN + KN} · уроков ${doneL} из ${LESSONS.length}`, next: en ? en.title : "", exam: S.exDate || "", at: Date.now() })); }
+      if (exFirst) { const en = exNext(); localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: exReadiness(), stat: `экзамен: готово заданий ${exAllSteps()} из ${EX_N} · уроков ${doneL} из ${LESSONS.length}`, next: en ? en.title : "", exam: S.exDate || "", at: Date.now() })); }
       else localStorage.setItem("ucheba:sum:finuchet", JSON.stringify({ pct: krReadiness(), stat: `контрольная: шагов ${steps} из ${KN} · уроков ${doneL} из ${LESSONS.length}`, next: nx ? nx.title : "", exam: S.examDate || "", at: Date.now() }));
     } catch (e) {}
   }
@@ -677,7 +677,7 @@
         <div class="kr-ls">${ls.map((x) => `<a href="#/l/${x.id}" class="${x === l ? "cur " : ""}${lessonState(x)}">${esc(x.title)}</a>`).join("")}</div>
         <div class="qz-actions"><a class="pill ink" href="${TR.href(t.n)}">Решить задание ${TR.no(t.n)}${TR.suf}</a>${nx ? `<a class="pill" href="#/l/${nx.id}">Следующий урок к заданию ${TR.no(t.n)}${TR.suf}</a>` : ""}</div></div>`;
     };
-    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>${TR.secTitle}</h2>${TR.key === "ex" ? `<p class="tiny muted" style="margin:-10px 0 12px">Не слитые задания: составлены по материалам курса в формате экзамена.</p>` : `<p class="tiny muted" style="margin:-10px 0 12px">На экзамене задания такого типа — под номерами ${[...new Set(krHere.map((t) => krExamNo(t.n)))].join(", ")} (всего на экзамене 20 заданий).</p>`}${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на ${TR.onWhat}: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => TR.inline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
+    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>${TR.secTitle}</h2>${TR.key === "ex" ? `<p class="tiny muted" style="margin:-10px 0 12px">Не слитые задания: составлены по материалам курса в формате экзамена.</p>` : `<p class="tiny muted" style="margin:-10px 0 12px">${(() => { const nos = [...new Set(krHere.map((t) => krExamNo(t.n)))]; return `На экзамене такие задания — под ${nos.length > 1 ? "номерами" : "номером"} ${nos.join(", ")} (всего на экзамене 20 заданий).`; })()}</p>`}${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на ${TR.onWhat}: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => TR.inline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
     /* Главная кнопка внизу ведёт по шагу курса: следующий урок к этому же заданию, потом само задание, потом тренажёр */
     const krFocus = krHere.find((t) => !TR.step(t.n)) || null;
     const stepBtns = (() => {
@@ -1574,6 +1574,7 @@
     else if (r === "etasks") html = viewEXTasks();
     else if (r === "et") html = viewEXTask(a, parts[2]);
     else if (r === "esim") html = a ? viewEXSimTask(a) : viewEXSim();
+    else if (r === "esort") html = viewEXSort(a);
     else if (r === "emock") html = a === "result" ? viewEXMockResult() : viewEXMock();
     else if (r === "course" || r === "plan") html = viewCourse();
     else if (r === "leak" || r === "exam" || r === "variants" || r === "v" || r === "notes" || r === "mu") html = viewLeak();
