@@ -5,6 +5,11 @@ const contentDir = process.argv[2] || path.join(here, "content");
 const read = (f) => fs.readFileSync(path.join(here, f), "utf8");
 /* Задания экзамена (exm.js, exgen.js) необязательны: без них страницы экзамена показывают «готовится» */
 const opt = (f) => (fs.existsSync(path.join(here, f)) ? read(f) : "");
+/* Задания по темам преподавателя (банк 26–40): src/exm2, _lib.js первым, остальные по алфавиту */
+const exm2Dir = path.join(here, "exm2");
+const leak25Dir = path.join(here, "leak25");
+const exm2 = fs.existsSync(exm2Dir) ? ["_lib.js", ...fs.readdirSync(exm2Dir).filter((x) => x.endsWith(".js") && x !== "_lib.js").sort()].map((f) => fs.readFileSync(path.join(exm2Dir, f), "utf8").replace(/<\/(script)/gi, "<\\/$1")).map((js) => `<script>${js}</script>`).join("\n") : "";
+const leak25 = fs.existsSync(leak25Dir) ? ["_lib.js", ...fs.readdirSync(leak25Dir).filter((x) => x.endsWith(".js") && x !== "_lib.js").sort()].map((f) => fs.readFileSync(path.join(leak25Dir, f), "utf8").replace(/<\/(script)/gi, "<\\/$1")).map((js) => `<script>${js}</script>`).join("\n") : "";
 const b64 = (f) => fs.readFileSync(path.join(here, f)).toString("base64");
 const modules = [];
 if (fs.existsSync(contentDir)) {
@@ -47,6 +52,8 @@ const html = `<!doctype html>
 <script>${read("krgen.js")}</script>
 <script>${opt("exm.js")}</script>
 <script>${opt("exgen.js")}</script>
+${exm2}
+${leak25}
 <script>window.BANKTESTS=${JSON.stringify(bankTests).replace(/<\/(script)/gi, "<\\/$1")};window.SCHEME_IMG=${JSON.stringify(schemeImg)};</script>
 <script>${read("schemes.js")}</script>
 <script>${read("viz.js")}</script>

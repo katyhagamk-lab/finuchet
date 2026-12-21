@@ -428,7 +428,7 @@
 
   /* ---------- Каркас ---------- */
   const NAV = [["", "Главная", "Главная"], ["k", "Контрольная", "Контрольная"], ["e", "Экзамен", "Экзамен"], ["theory", "Теория", "Теория"]];
-  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", k: "k", course: "k", plan: "k", leak: "k", kr: "k", exam: "k", sim: "k", train: "k", bank: "k", mock2: "k", mock: "k", reports: "k", variants: "k", v: "k", notes: "k", mu: "k", e: "e", ecourse: "e", etasks: "e", et: "e", esim: "e", emock: "e" }[r] ?? "");
+  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", k: "k", course: "k", plan: "k", leak: "k", kr: "k", exam: "k", sim: "k", train: "k", bank: "k", mock2: "k", mock: "k", reports: "k", variants: "k", v: "k", notes: "k", mu: "k", e: "e", ecourse: "e", eleak: "e", l25: "e", etasks: "e", et: "e", esim: "e", emock: "e" }[r] ?? "");
   function shell(route, html) {
     const sub = location.hash.replace(/^#\/?/, "").split("/")[1] || "";
     /* Шпаргалка к экзамену подсвечивает «Экзамен» */
@@ -677,7 +677,7 @@
         <div class="kr-ls">${ls.map((x) => `<a href="#/l/${x.id}" class="${x === l ? "cur " : ""}${lessonState(x)}">${esc(x.title)}</a>`).join("")}</div>
         <div class="qz-actions"><a class="pill ink" href="${TR.href(t.n)}">Решить задание ${TR.no(t.n)}${TR.suf}</a>${nx ? `<a class="pill" href="#/l/${nx.id}">Следующий урок к заданию ${TR.no(t.n)}${TR.suf}</a>` : ""}</div></div>`;
     };
-    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>${TR.secTitle}</h2>${TR.key === "ex" ? `<p class="tiny muted" style="margin:-10px 0 12px">Не слитые задания: составлены по материалам курса в формате экзамена.</p>` : `<p class="tiny muted" style="margin:-10px 0 12px">${(() => { const nos = [...new Set(krHere.map((t) => krExamNo(t.n)))]; return `На экзамене такие задания — под ${nos.length > 1 ? "номерами" : "номером"} ${nos.join(", ")} (всего на экзамене 20 заданий).`; })()}</p>`}${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на ${TR.onWhat}: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => TR.inline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
+    const examSec = krHere.length ? `<div class="section" id="sec-exam"><h2>${TR.secTitle}</h2>${TR.key === "ex" ? `<p class="tiny muted" style="margin:-10px 0 12px">Не слитые задания: составлены по темам из описания экзамена преподавателем и по материалам курса.</p>` : `<p class="tiny muted" style="margin:-10px 0 12px">${(() => { const nos = [...new Set(krHere.map((t) => krExamNo(t.n)).filter(Boolean))]; return nos.length ? `На экзамене такие задания — под ${nos.length > 1 ? "номерами" : "номером"} ${nos.join(", ")} (всего на экзамене 20 заданий).` : "В описании экзамена преподавателем этой темы нет: задание — для контрольной."; })()}</p>`}${krNow.length ? `<p class="muted" style="margin:-8px 0 14px;max-width:62ch">Теория к ${krNow.length > 1 ? "этим заданиям" : "этому заданию"} пройдена. Реши ${krNow.length > 1 ? "их" : "его"} так, как на ${TR.onWhat}: решённое засчитывается и в курсе подготовки.</p><div style="display:flex;flex-direction:column;gap:14px">${krNow.map((t) => TR.inline(t.n)).join("")}</div>` : ""}${krLater.length ? `<div style="display:flex;flex-direction:column;gap:12px${krNow.length ? ";margin-top:18px" : ""}">${krLater.map(krLaterCard).join("")}</div>` : ""}</div>` : "";
     /* Главная кнопка внизу ведёт по шагу курса: следующий урок к этому же заданию, потом само задание, потом тренажёр */
     const krFocus = krHere.find((t) => !TR.step(t.n)) || null;
     const stepBtns = (() => {
@@ -1425,7 +1425,7 @@
     searchIndex = [];
     LESSONS.forEach((l) => (l.sections || []).forEach((s, si) => searchIndex.push({ title: l.title, sub: s.title, text: (s.blocks || []).map(blockText).join(" ").replace(/\*\*/g, "").replace(/\n(- )?/g, " "), link: `l/${l.id}`, scroll: `sec-${si}` })));
     KT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Контрольная, задание ${t.n}`, sub: t.topic + (t.v.length > 1 ? `, ${(v.name || `вариант ${vi + 1}`).toLowerCase()}` : ""), text: v.cond.map(blockText).join(" "), link: `kr/${t.n}/${vi + 1}` })));
-    XT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Экзамен, задание ${exNo(t.n)}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `et/${t.n}/${vi + 1}` })));
+    XT.forEach((t) => t.v.forEach((v, vi) => searchIndex.push({ title: `Экзамен, ${exName(t.n).toLowerCase()}`, sub: t.topic + (t.v.length > 1 ? `, вариант ${vi + 1}` : ""), text: v.cond.map(blockText).join(" "), link: `et/${t.n}/${vi + 1}` })));
     MODS.forEach((m) => (m.practice || []).forEach((p) => searchIndex.push({ title: p.title, sub: "Практикум", text: (p.condition || []).map(blockText).join(" "), link: `p/${p.id}` })));
     OPENQ.forEach((o) => searchIndex.push({ title: o.q, sub: "Вопрос на теорию", text: o.model, link: "bank/open" }));
     SCHEMES.forEach((x) => searchIndex.push({ title: x.title, sub: "Схема", text: `${x.note} ${x.text.join(" ")}`, link: "schemes", scroll: `sch-${x.id}` }));
@@ -1571,6 +1571,8 @@
     else if (r === "k") html = viewKRHome();
     else if (r === "e") html = viewEXHome();
     else if (r === "ecourse") html = viewEXCourse();
+    else if (r === "eleak") html = viewEXLeaks();
+    else if (r === "l25") html = viewL25(a);
     else if (r === "etasks") html = viewEXTasks();
     else if (r === "et") html = viewEXTask(a, parts[2]);
     else if (r === "esim") html = a ? viewEXSimTask(a) : viewEXSim();
@@ -1815,14 +1817,14 @@
     const parts = location.hash.replace(/^#\//, "").split("/"), r = parts[0] || "", a = parts[1], h1 = $("#view h1");
     if (r === "l" && LMAP[a]) return { mgmt: partOf(LMAP[a].mod) === "mgmt", label: `Урок «${LMAP[a].title}»`, topic: `модуль «${LMAP[a].mod.title}», урок «${LMAP[a].title}»` };
     if (r === "kr" || r === "sim") { const t = krT(Math.min(KN, Math.max(1, parseInt(a, 10) || 1))); return { label: `Задание ${t.n} контрольной`, topic: `задание ${t.n} контрольной, тема «${t.topic}»`, cond: (t.v[0].cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
-    if ((r === "et" || r === "esim") && XN) { const t = exT(Math.min(XN, Math.max(1, parseInt(a, 10) || 1))), vi = r === "et" ? Math.min(t.v.length - 1, Math.max(0, (parseInt(parts[2], 10) || 1) - 1)) : 0; return { mgmt: true, label: `Задание ${exNo(t.n)} экзамена`, topic: `задание ${exNo(t.n)} в формате экзамена по управленческому учёту, тема «${t.topic}»`, cond: (t.v[vi].cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
+    if ((r === "et" || r === "esim") && XN) { const t = exT(Math.min(XN, Math.max(1, parseInt(a, 10) || 1))), vi = r === "et" ? Math.min(t.v.length - 1, Math.max(0, (parseInt(parts[2], 10) || 1) - 1)) : 0; return { mgmt: true, label: `${exName(t.n)} экзамена`, topic: `задание ${exNo(t.n)} в формате экзамена по управленческому учёту, тема «${t.topic}»`, cond: (t.v[vi].cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
     if (r === "exam") { const t = TASKS[clampN(a) - 1]; return { label: `Задание ${t.n} контрольной`, topic: `задание ${t.n} контрольной, тема «${t.topic}»`, cond: (t.cond || []).map(blockText).join(" ").replace(/\s+/g, " ").trim() }; }
     const title = h1 ? h1.textContent.trim() : "Финучёт";
     return { label: title, topic: `страница «${title}» на учебной платформе` };
   }
   function aiPrompt() {
     const c = aiContext(), q = AI.q.trim(), L = [];
-    const mg = c.mgmt || /^(e|ecourse|etasks|emock)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
+    const mg = c.mgmt || /^(e|ecourse|etasks|emock|eleak|l25)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
     L.push(mg ? "Я готовлюсь к экзамену по курсу «Финансовый и управленческий учёт». На экзамене обе части. Финансовый учёт: учёт по российским стандартам бухгалтерского учёта (РСБУ), баланс, отчёт о финансовых результатах (ОФР), отчёт о движении денежных средств (ОДДС), анализ отчётности. Управленческий учёт: классификация затрат, калькулирование по методу полного поглощения затрат (AC), методу переменных затрат (DC) и по видам деятельности (ABC), анализ «затраты — объём — прибыль» (CVP) и операционные решения, бюджетирование и анализ отклонений. Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
       : "Я готовлюсь к контрольной по финансовому и управленческому учёту: бухгалтерский учёт по российским стандартам бухгалтерского учёта (РСБУ), отчёты — баланс, отчёт о финансовых результатах (ОФР) и отчёт о движении денежных средств (ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
     L.push(`Где я сейчас: ${c.topic}${AI.sec ? `, раздел «${AI.sec}»` : ""}.`);
