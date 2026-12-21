@@ -428,7 +428,7 @@
 
   /* ---------- Каркас ---------- */
   const NAV = [["", "Главная", "Главная"], ["k", "Контрольная", "Контрольная"], ["e", "Экзамен", "Экзамен"], ["theory", "Теория", "Теория"]];
-  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", k: "k", course: "k", plan: "k", leak: "k", kr: "k", exam: "k", sim: "k", train: "k", bank: "k", mock2: "k", mock: "k", reports: "k", variants: "k", v: "k", notes: "k", mu: "k", e: "e", ecourse: "e", eleak: "e", l25: "e", etasks: "e", et: "e", esim: "e", emock: "e" }[r] ?? "");
+  const navKey = (r) => ({ m: "theory", l: "theory", p: "theory", theory: "theory", cards: "theory", cheat: "theory", schemes: "theory", k: "k", course: "k", plan: "k", leak: "k", kr: "k", exam: "k", sim: "k", train: "k", bank: "k", mock2: "k", mock: "k", reports: "k", variants: "k", v: "k", notes: "k", mu: "k", e: "e", ecourse: "e", eleak: "e", l25: "e", l25t: "e", etasks: "e", et: "e", esim: "e", emock: "e" }[r] ?? "");
   function shell(route, html) {
     const sub = location.hash.replace(/^#\/?/, "").split("/")[1] || "";
     /* Шпаргалка к экзамену подсвечивает «Экзамен» */
@@ -1573,6 +1573,7 @@
     else if (r === "ecourse") html = viewEXCourse();
     else if (r === "eleak") html = viewEXLeaks();
     else if (r === "l25") html = viewL25(a);
+    else if (r === "l25t") html = viewL25Ticket();
     else if (r === "etasks") html = viewEXTasks();
     else if (r === "et") html = viewEXTask(a, parts[2]);
     else if (r === "esim") html = a ? viewEXSimTask(a) : viewEXSim();
@@ -1824,7 +1825,7 @@
   }
   function aiPrompt() {
     const c = aiContext(), q = AI.q.trim(), L = [];
-    const mg = c.mgmt || /^(e|ecourse|etasks|emock|eleak|l25)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
+    const mg = c.mgmt || /^(e|ecourse|etasks|emock|eleak|l25|l25t)$/.test(location.hash.replace(/^#\//, "").split("/")[0]);
     L.push(mg ? "Я готовлюсь к экзамену по курсу «Финансовый и управленческий учёт». На экзамене обе части. Финансовый учёт: учёт по российским стандартам бухгалтерского учёта (РСБУ), баланс, отчёт о финансовых результатах (ОФР), отчёт о движении денежных средств (ОДДС), анализ отчётности. Управленческий учёт: классификация затрат, калькулирование по методу полного поглощения затрат (AC), методу переменных затрат (DC) и по видам деятельности (ABC), анализ «затраты — объём — прибыль» (CVP) и операционные решения, бюджетирование и анализ отклонений. Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь."
       : "Я готовлюсь к контрольной по финансовому и управленческому учёту: бухгалтерский учёт по российским стандартам бухгалтерского учёта (РСБУ), отчёты — баланс, отчёт о финансовых результатах (ОФР) и отчёт о движении денежных средств (ОДДС). Объясни подробно и понятно, на русском, с примером на числах, если это помогает. Если я в чём-то ошибаюсь, поправь.");
     L.push(`Где я сейчас: ${c.topic}${AI.sec ? `, раздел «${AI.sec}»` : ""}.`);

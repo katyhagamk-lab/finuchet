@@ -396,22 +396,19 @@
   const l25Ph = (t) => { const m = String((t.photos || [""])[0]).match(/\d+/); return m ? +m[0] : 0; };
   const l25No = (t) => String(t.no || "").split(/[.\s]/).map((x) => parseFloat(x) || 0);
   const l25Cmp = (a, b) => { const x = l25No(a), y = l25No(b); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
-  /* Билеты: задания идут по фото; новый билет начинается, когда меняется вариант или нумерация на листе идёт назад */
+  /* Задания по номерам на листе: 1.x — тесты, 2.x — задачи, 3.x — ситуационные задачи; внутри номера — варианты (разные числа или формулировки) */
+  const l25Num = (t) => { const m = String(t.no || "").match(/(\d+)\.(\d+)/); return m ? `${+m[1]}.${+m[2]}` : ""; };
   const L25G = (() => {
-    const byPh = L25.slice().sort((a, b) => l25Ph(a) - l25Ph(b) || l25Cmp(a, b)), groups = [];
-    let cur = null;
-    for (const t of byPh) {
-      const vr = t.variant || "";
-      if (!cur || (vr && cur.variant && vr !== cur.variant) || (!vr && cur.last && l25Cmp(t, cur.last) <= 0)) { cur = { variant: vr, list: [], last: null }; groups.push(cur); }
-      if (vr && !cur.variant) cur.variant = vr;
-      cur.list.push(t); cur.last = t;
-    }
-    groups.forEach((g, i) => { g.list.sort(l25Cmp); g.i = i + 1; const ph = [...new Set(g.list.flatMap((t) => t.photos || []))].sort(); g.photos = ph; });
-    return groups;
+    const by = {};
+    L25.slice().sort((a, b) => l25Ph(a) - l25Ph(b)).forEach((t) => { const k = l25Num(t) || "—"; (by[k] = by[k] || []).push(t); });
+    const keys = Object.keys(by).sort((a, b) => (a === "—") - (b === "—") || l25Cmp({ no: a }, { no: b }));
+    return keys.map((k, i) => ({ k, i: i + 1, part: k === "—" ? 0 : +k.split(".")[0], list: by[k], photos: [...new Set(by[k].flatMap((t) => t.photos || []))].sort() }));
   })();
-  const L25L = L25G.flatMap((g) => g.list.map((t) => ((t._g = g), t)));
+  const L25TITLE = { "1.1": "Финансовый и управленческий учёт", "1.2": "В каких отчётах отразятся операции", "1.3": "Финансовый или управленческий учёт: распредели характеристики", "1.4": "Поведение затрат при изменении объёма", "1.5": "Прямые и косвенные затраты", "1.6": "Релевантные и невозвратные затраты", "1.7": "База распределения и калькуляция по видам деятельности", "1.8": "Метод переменных затрат (директ-костинг)", "1.9": "Бюджетирование", "2.1": "Темпы роста и «золотое правило»", "2.2": "Прибыль при полном поглощении затрат и при маржинальном методе", "2.3": "Производственная себестоимость", "2.4": "Себестоимость единицы: традиционное распределение и по видам деятельности", "2.5": "Точка безубыточности и целевая прибыль", "2.6": "Продавать в точке разделения или обрабатывать дальше", "2.7": "Производить или покупать", "2.8": "Продолжить, прекратить или заменить продукт", "2.9": "Производственная программа при дефицитном ресурсе", "3.1": "Бюджет доходов и расходов", "3.2": "Бюджет движения денежных средств и кассовый разрыв", "3.3": "Прогнозный баланс и потребность в финансировании", "3.4": "Отклонения прямых и косвенных затрат" };
+  const l25Title = (g) => L25TITLE[g.k] || g.list[0].topic;
+  const L25L = L25G.flatMap((g) => g.list.map((t, vi) => ((t._g = g), (t._v = vi + 1), t)));
   const l25Q = (t) => `l25.${t.id}`;
-  L25L.forEach((t, i) => { QREG[l25Q(t)] = { item: t.quiz, bankRef: { label: `Слив 2025 года, билет ${t._g.i}, задание ${t.no}: ${t.topic}`, link: `l25/${i + 1}`, cond: t.cond } }; });
+  L25L.forEach((t, i) => { QREG[l25Q(t)] = { item: t.quiz, bankRef: { label: `Слив с Google Диска, задание ${t._g.k === "—" ? "без номера" : t._g.k}${t._g.list.length > 1 ? `, вариант ${t._v}` : ""}: ${t.topic}`, link: `l25/${i + 1}`, cond: t.cond } }; });
   const l25Ok = (t) => isOk(l25Q(t)), l25Tried = (t) => isTried(l25Q(t));
   const LK26 = () => XT.filter((t) => t.leak).sort((a, b) => a.sheetNo - b.sheetNo);
   const lkStat = () => { const a = LK26(), d26 = a.filter((t) => exOk(t.n, 0)).length, d25 = L25L.filter(l25Ok).length; return { d26, n26: a.length, d25, n25: L25L.length, all: a.length + L25L.length, done: d26 + d25 }; };
@@ -420,29 +417,50 @@
   function lkCard() {
     const s = lkStat(), nx = l25Next();
     if (!s.all) return "";
-    return `<section class="white" style="margin:0 0 22px;border:2px solid var(--lime, #c8f169)"><div class="sechead" style="margin:0"><div><span class="tag lime">Главное перед экзаменом</span><h2 class="h-lg" style="margin-top:6px">Сливы экзамена</h2><p class="muted small" style="margin-top:6px;max-width:70ch">Те, кто уже сдал, говорят: задания совпали со сливами прошлого года, у кого-то почти полностью, «последняя задача со звёздочкой — один в один». Поэтому сначала реши все слитые задания: условия здесь дословно с листов, к каждому — ответ, разбор, теория и тренажёр.</p></div><span class="tag ${s.done === s.all ? "lime" : ""}">решено ${s.done} из ${s.all}</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="pill ink" href="#/eleak">Все сливы</a>${nx ? `<a class="pill" href="#/l25/${nx}">Решать по порядку: билеты 2025 года</a>` : ""}${s.n26 ? `<a class="pill ghost" href="#/et/${LK26()[0].n}/1">Слив 21.12.2026</a>` : ""}</div></section>`;
+    return `<section class="white" style="margin:0 0 22px;border:2px solid var(--lime, #c8f169)"><div class="sechead" style="margin:0"><div><span class="tag lime">Главное перед экзаменом</span><h2 class="h-lg" style="margin-top:6px">Сливы экзамена</h2><p class="muted small" style="margin-top:6px;max-width:70ch">Те, кто уже сдал 21.12, говорят: задания совпали со сливами с Google Диска, «последняя задача со звёздочкой — один в один». Поэтому сначала реши все слитые задания: условия здесь дословно с листов, к каждому — ответ, разбор, теория и тренажёр.</p></div><span class="tag ${s.done === s.all ? "lime" : ""}">решено ${s.done} из ${s.all}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="pill ink" href="#/eleak">Все сливы</a>${nx ? `<a class="pill" href="#/l25/${nx}">Решать сливы по порядку</a>` : ""}${L25G.length ? `<a class="pill" href="#/l25t">Билет по сливам</a>` : ""}${s.n26 ? `<a class="pill ghost" href="#/et/${LK26()[0].n}/1">Слив 21.12.2026</a>` : ""}</div></section>`;
+  }
+  /* Теория и тренажёры номера: объединение по всем вариантам */
+  function l25Help(g) {
+    const ls = [...new Set(g.list.flatMap((t) => t.lessons || []))].map((id) => LMAP[id]).filter(Boolean).slice(0, 5);
+    const sims = [...new Set(g.list.flatMap((t) => t.sim || []))].map(simLink).filter(Boolean).slice(0, 4);
+    if (!ls.length && !sims.length) return "";
+    return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">${ls.length ? `<span class="tiny muted">Теория:</span>${ls.map((l) => `<a class="tag" href="#/l/${l.id}">${esc(l.title)}</a>`).join("")}` : ""}${sims.length ? `<span class="tiny muted" style="margin-left:6px">Тренажёр:</span>${sims.map((x) => x.replace('class="pill ghost"', 'class="tag lime"')).join("")}` : ""}</div>`;
+  }
+  /* Билет по сливам: по одному варианту каждого номера, по порядку листа; варианты берутся по очереди, чтобы за несколько билетов пройти все */
+  const l25Ticket = () => { const k = S.l25t || 0; return L25G.filter((g) => g.k !== "—").map((g) => g.list[k % g.list.length]); };
+  function viewL25Ticket() {
+    const k = S.l25t || 0, list = l25Ticket(), d = list.filter(l25Ok).length, maxV = Math.max(1, ...L25G.map((g) => g.list.length));
+    return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["eleak", "Сливы"], ["", "Билет по сливам"]])}${exChips("eleak")}
+    <div class="pagehead"><div><h1 class="h-xl">Билет по сливам №${k + 1}</h1><p class="muted" style="margin-top:10px;max-width:66ch">Все номера листа по порядку — тесты 1.1–1.9, задачи 2.1–2.9, ситуационные задачи 3.1–3.4, — под каждым один из слитых вариантов. Реши подряд, как на экзамене, потом сверь разборы. Следующий билет берёт другие варианты: за ${maxV} ${plural(maxV, "билет", "билета", "билетов")} пройдёшь все.</p></div><div style="text-align:right;flex:none"><span class="dots" style="font-size:36px">${d}</span><div class="tiny muted">из ${list.length} решено</div></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px"><button class="pill ink" data-act="l25-ticket" data-k="${k + 1}">Следующий билет</button>${k ? `<button class="pill ghost" data-act="l25-ticket" data-k="0">К билету №1</button>` : ""}<a class="pill ghost" href="#/eleak">Все сливы</a></div>
+    <div style="max-width:900px">${list.map((t) => { const qid = l25Q(t), shown = S.quiz[qid] != null; return `<div class="exam-inline-head" style="margin-top:22px"><span class="ring"></span><h3>Задание ${esc(t._g.k)}</h3><span class="tag">${esc(t.topic)}</span>${t._g.list.length > 1 ? `<span class="tag">вариант ${t._v} из ${t._g.list.length}</span>` : ""}</div>
+      <section class="exam-inline"><div class="paper"><div class="blocks">${renderBlocks(t.cond)}</div></div><div class="check">${quizHTML(qid, t.quiz)}</div>
+      <div class="exam-inline-sol"${shown ? "" : " hidden"}><h2 class="h-md" style="margin:22px 0 12px">Разбор</h2><div class="blocks">${renderBlocks(t.sol)}</div></div>
+      <div class="qz-actions">${shown ? "" : `<button class="pill ghost" data-act="inline-sol">Показать разбор</button>`}<a class="pill ghost" href="#/l25/${L25L.indexOf(t) + 1}">Открыть с теорией и тренажёром</a></div></section>`; }).join("")}</div>`;
   }
   function viewEXLeaks() {
     const s = lkStat(), k26 = LK26(), nx = l25Next();
     const row = (href, st, mark, title, sub) => `<a class="lrow" href="${href}"><span class="st ${st}">${st === "done" ? ICON.check : esc(mark)}</span><div><h4>${title}</h4><p>${sub}</p></div></a>`;
     const b26 = k26.length ? `<div class="sechead part-head"><div><h2 class="h-lg">Слив экзамена 21.12.2026</h2><p class="muted small" style="margin-top:4px;max-width:70ch">Фото листов с экзамена 21.12: задания ${k26.map((t) => t.sheetNo).join(", ")}. Вариант 1 — текст с листа, вариант 2 — похожее с другими числами. Задание 14 на фото обрезано: его числа восстановлены.</p></div><span class="tag">решено ${s.d26} из ${s.n26}</span></div>
       <div class="lesson-list">${k26.map((t) => row(`#/et/${t.n}/1`, exOk(t.n, 0) ? "done" : exTried(t.n) ? "part" : "", String(t.sheetNo), `Задание ${t.sheetNo}. ${esc(t.topic)}`, `${exPtsWord(t.pts)} · с листа и похожее · тренажёр с новыми числами`)).join("")}</div>` : "";
-    const b25 = L25G.length ? `<div class="sechead part-head" style="margin-top:26px"><div><h2 class="h-lg">Сливы экзамена 2025 года</h2><p class="muted small" style="margin-top:4px;max-width:70ch">Фото билетов прошлого года с Google Диска (${L25G.reduce((a, g) => a + g.photos.length, 0)} фото). По словам сдавших, задания совпали с этими. Условия — дословно с листов, ничего не изменено. Фото лежат в папке «сливы финучет».</p></div><span class="tag ${s.d25 === s.n25 ? "lime" : ""}">решено ${s.d25} из ${s.n25}</span></div>
-      ${nx ? `<div style="margin:0 0 14px"><a class="pill ink" href="#/l25/${nx}">Решать по порядку</a></div>` : ""}
-      ${L25G.map((g) => { const d = g.list.filter(l25Ok).length; return `<details class="white" style="margin-bottom:10px" ${d < g.list.length && g.i <= 3 ? "open" : ""}><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center"><b>Билет ${g.i}${g.variant ? ` (вариант ${esc(g.variant)})` : ""}</b><span class="tiny muted">${g.list.length} ${plural(g.list.length, "задание", "задания", "заданий")} · решено ${d} · фото ${esc(g.photos.join(", ").replace(/IMG_|\.JPG/g, ""))}</span></summary>
-        <div class="lesson-list" style="margin-top:10px">${g.list.map((t) => row(`#/l25/${L25L.indexOf(t) + 1}`, l25Ok(t) ? "done" : l25Tried(t) ? "part" : "", String(t.no), `${esc(t.no)}. ${esc(t.topic)}`, `${t.pts ? exPtsWord(t.pts) + " · " : ""}${t.unsure ? "есть нечёткие места · " : ""}${(t.sim || []).length ? "есть тренажёр" : "ответ и разбор"}`)).join("")}</div></details>`; }).join("")}` : `<div class="empty" style="margin-top:20px"><p class="h-sm">Сливы 2025 года расшифровываются</p></div>`;
+    const PART = { 1: "Часть 1. Тесты", 2: "Часть 2. Задачи", 3: "Часть 3. Ситуационные задачи", 0: "Номер на фото не виден" };
+    const b25 = L25G.length ? `<div class="sechead part-head" style="margin-top:26px"><div><h2 class="h-lg">Сливы с Google Диска</h2><p class="muted small" style="margin-top:4px;max-width:70ch">${new Set(L25G.flatMap((g) => g.photos)).size} фото билетов из папки «экз (упр уч)». По словам сдавших, задания экзамена совпали с этими. Условия — дословно с листов. Задания разложены по номерам на листе; под одним номером — все варианты, которые попались на фото (разные числа или формулировки). Одинаковые листы с разных фото склеены в одно задание.</p></div><span class="tag ${s.d25 === s.n25 ? "lime" : ""}">решено ${s.d25} из ${s.n25}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px">${nx ? `<a class="pill ink" href="#/l25/${nx}">Решать по порядку</a>` : ""}<a class="pill" href="#/l25t">Билет по сливам: все номера подряд</a></div>
+      ${[1, 2, 3, 0].filter((p) => L25G.some((g) => g.part === p)).map((p) => `<h3 class="h-md" style="margin:20px 0 10px">${PART[p]}</h3>${L25G.filter((g) => g.part === p).map((g) => { const d = g.list.filter(l25Ok).length; return `<details class="white" style="margin-bottom:10px"${d < g.list.length && g.list.some(l25Tried) ? " open" : ""}><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center"><b>${g.k === "—" ? "Без номера" : `Задание ${g.k}`}. ${esc(l25Title(g))}</b><span class="tiny muted" style="flex:none">${g.list.length > 1 ? `${g.list.length} ${plural(g.list.length, "вариант", "варианта", "вариантов")} · ` : ""}решено ${d} из ${g.list.length}</span></summary>
+        ${l25Help(g)}<div class="lesson-list" style="margin-top:10px">${g.list.map((t) => row(`#/l25/${L25L.indexOf(t) + 1}`, l25Ok(t) ? "done" : l25Tried(t) ? "part" : "", g.list.length > 1 ? String(t._v) : "•", `${g.list.length > 1 ? `Вариант ${t._v}. ` : ""}${esc(t.topic)}`, `${t.pts ? exPtsWord(t.pts) + " · " : ""}фото ${esc((t.photos || []).join(", ").replace(/IMG_|\.JPG/g, ""))}${t.unsure ? " · есть нечёткие места" : ""}${(t.sim || []).length ? " · есть тренажёр" : ""}`)).join("")}</div></details>`; }).join("")}`).join("")}` : `<div class="empty" style="margin-top:20px"><p class="h-sm">Сливы с Google Диска расшифровываются</p></div>`;
     return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["", "Сливы"]])}${exChips("eleak")}<div class="pagehead"><div><h1 class="h-xl">Сливы экзамена</h1><p class="muted" style="margin-top:10px;max-width:66ch">Готовься прежде всего по ним. Порядок: реши задание сам → проверь ответ → прочитай разбор → если ошибка, пройди урок по теме и тренажёр с новыми числами → вернись к заданию. Решено ${s.done} из ${s.all}.</p></div></div>${b26}${b25}`;
   }
   function viewL25(a) {
     if (!L25L.length) return viewEXLeaks();
     const i = Math.min(L25L.length, Math.max(1, parseInt(a, 10) || 1)), t = L25L[i - 1], qid = l25Q(t), shown = S.quiz[qid] != null;
     const ls = (t.lessons || []).map((id) => LMAP[id]).filter(Boolean), sims = (t.sim || []).map(simLink).filter(Boolean);
-    return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["eleak", "Сливы"], ["", `Билет ${t._g.i}, задание ${t.no}`]])}
-    <div class="pagehead" style="margin-top:6px"><div><div class="chips" style="margin-bottom:8px"><span class="tag lime">слив 2025 года</span><span class="tag">билет ${t._g.i}${t._g.variant ? `, вариант ${esc(t._g.variant)}` : ""} · задание ${esc(t.no)}</span>${t.pts ? `<span class="tag">${exPtsWord(t.pts)}</span>` : ""}<span class="tag">${i} из ${L25L.length}</span></div><h1 class="h-lg" style="font-size:clamp(28px,3.6vw,42px)">${esc(t.no)}. ${esc(t.topic)}</h1></div></div>
+    return `${crumbs([["", "Главная"], ["e", "Экзамен"], ["eleak", "Сливы"], ["", `Задание ${t._g.k === "—" ? "без номера" : t._g.k}${t._g.list.length > 1 ? `, вариант ${t._v}` : ""}`]])}
+    <div class="pagehead" style="margin-top:6px"><div><div class="chips" style="margin-bottom:8px"><span class="tag lime">слив с Google Диска</span><span class="tag">задание ${esc(t._g.k === "—" ? "без номера" : t._g.k)}${t._g.list.length > 1 ? ` · вариант ${t._v} из ${t._g.list.length}` : ""}</span>${t.pts ? `<span class="tag">${exPtsWord(t.pts)}</span>` : ""}<span class="tag">${i} из ${L25L.length}</span></div><h1 class="h-lg" style="font-size:clamp(28px,3.6vw,42px)">${t._g.k === "—" ? "" : `${esc(t._g.k)}. `}${esc(t.topic)}</h1>${t._g.list.length > 1 ? `<div class="chips" style="margin-top:12px">${t._g.list.map((x) => `<a class="chip ${x === t ? "on" : ""}" href="#/l25/${L25L.indexOf(x) + 1}">Вариант ${x._v} ${l25Ok(x) ? "✓" : ""}</a>`).join("")}</div>` : ""}</div></div>
     <div style="max-width:900px"><section class="exam-inline"><div class="paper"><div class="blocks">${renderBlocks(t.cond)}</div><p class="tiny muted" style="margin-top:10px">Дословно с листа · фото ${esc((t.photos || []).join(", "))}</p></div>
       <div class="check">${quizHTML(qid, t.quiz)}</div>
       ${t.unsure ? `<div class="b-note trap" style="margin-top:12px"><b>Что на фото нечётко</b><span>${md(t.unsure)}</span></div>` : ""}
+      ${t.also26 && XMAP[t.also26] ? `<div class="b-note tip" style="margin-top:12px"><b>Было на экзамене 21.12.2026</b><span>Это же задание попалось на экзамене: <a href="#/et/${t.also26}/1">задание ${exT(t.also26).sheetNo} слива 21.12</a>.</span></div>` : ""}
       <div class="exam-inline-sol"${shown ? "" : " hidden"}><h2 class="h-md" style="margin:22px 0 12px">Разбор</h2><div class="blocks">${renderBlocks(t.sol)}</div></div>
       <div class="qz-actions">${shown ? "" : `<button class="pill ghost" data-act="inline-sol">Показать разбор</button>`}</div></section>
     ${ls.length ? `<div class="white" style="margin-top:22px"><h2 class="h-sm" style="margin-bottom:10px">Теория к этому заданию</h2><div class="lesson-list">${ls.map((l, k) => lessonRow(l, k)).join("")}</div></div>` : ""}
@@ -603,6 +621,7 @@
     <div class="qz-actions" style="margin-top:14px"><button class="pill ink" data-act="esort-next">Следующий тест</button><a class="pill ghost" href="#/l/${e.l.id}">Урок с этой темой</a><a class="pill ghost" href="#/ecourse">Вернуться в курс</a></div>`;
   }
   function exAct(act, ac) {
+    if (act === "l25-ticket") { S.l25t = Math.max(0, parseInt(ac.dataset.k, 10) || 0); save(); route(); window.scrollTo(0, 0); return true; }
     if (act === "esort-next") { lsKey = null; route(); window.scrollTo(0, 0); return true; }
     if (act === "ex-next") {
       const n = parseInt(ac.dataset.n, 10); let seed, tries = 0;
